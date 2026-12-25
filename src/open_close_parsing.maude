@@ -312,7 +312,7 @@ fmod OPEN-CLOSE-PARSER is
   ***(
    Apply command.
   )
-  op evalApply : Module Qid ProofTree Variable Macros ProofOrder -> GoalRes .
+  op evalApply : Module Qid ProofTree Variable Macros ProofOrder ~> GoalRes .
   ceq evalApply(M, 'si, P, V, MACS, PO) = [P', PO', QIL]
    if [P', PO'] := applyInduction(P, V, PO) /\
       QIL := '\n 'Induction 'applied 'on metaPrettyPrint(sigOnly(M), V, po) ':

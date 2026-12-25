@@ -447,14 +447,22 @@ mod CIMPA-IO is
   => < cafeInMaude : CIM | state: executeComm, input: (TL', TL), AtS >
   if TL' := createApplyComms(T) .
 
+ *** The induction variable is only needed by :apply(si). Other commands (tc, rd,
+ *** macros) can be applied without one, so a dummy variable is used in that case.
+ op varOrDummy : Maybe{Variable} -> Variable .
+ eq varOrDummy(V) = V .
+ eq varOrDummy(noVar) = 'noInd:NoInd .
+
  crl [applyParsed] :
      < cafeInMaude : CIM | state: executeComm, input: (':applyComm[T], TL), ptree: PT,
-                           po: PO, current: M, indVar: V, macros: MACS, proof: SP,
+                           po: PO, current: M, indVar: MV, macros: MACS, proof: SP,
                            provenGoals: PROVEN, AtS >
   => < cafeInMaude : CIM | state: print&executeComm, input: TL, ptree: PT'', po: PO', current: M,
-                           indVar: V, macros: MACS, proof: (SP + S'), provenGoals: PROVEN, AtS >
+                           indVar: MV, macros: MACS, proof: (SP + S'), provenGoals: PROVEN, AtS >
      write(stdout, cafeInMaude, printTokens(QIL) + "\n")
   if Q := downQid(T) /\
+     Q =/= 'si or MV =/= noVar /\
+     V := varOrDummy(MV) /\
      [PT', PO', QIL] := evalApply(M, Q, PT, V, MACS, PO) /\
      PT'' := if Q == 'si
              then addProvenGoals(PT', PROVEN, V)
@@ -464,12 +472,19 @@ mod CIMPA-IO is
 
  crl [applyParsed-error] :
      < cafeInMaude : CIM | state: executeComm, input: (':applyComm[T], TL), ptree: PT,
-                           po: PO, current: M, indVar: V, macros: MACS, AtS >
+                           po: PO, current: M, indVar: MV, macros: MACS, AtS >
   => < cafeInMaude : CIM | state: print&executeComm, input: TL, ptree: PT, po: PO, current: M,
-                           indVar: V, macros: MACS, AtS >
+                           indVar: MV, macros: MACS, AtS >
      write(stdout, cafeInMaude, errorStr + "Invalid macro " + string(Q) + ".\n")
   if Q := downQid(T) /\
-     not (evalApply(M, Q, PT, V, MACS, PO) :: GoalRes) .
+     Q =/= 'si or MV =/= noVar /\
+     not (evalApply(M, Q, PT, varOrDummy(MV), MACS, PO) :: GoalRes) .
+
+ rl [applyParsed-si-no-ind-var] :
+     < cafeInMaude : CIM | state: executeComm, input: (':applyComm[''si.Qid], TL),
+                           indVar: noVar, AtS >
+  => < cafeInMaude : CIM | state: print&executeComm, input: TL, indVar: noVar, AtS >
+     write(stdout, cafeInMaude, errorStr + "No induction variable. Use :ind on (Var) first.\n") .
 
  ***                         ***
  ***       IMPLICATION       ***
