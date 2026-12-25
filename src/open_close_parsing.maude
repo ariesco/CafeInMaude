@@ -2808,22 +2808,26 @@ and \verb"sizeTL" just computes the size of a list of terms:
       Q' := getLabel(M, Q[TL']) /\
       IP := [T', Q', SB] .
 
-  op $tryImplication : Module Term TermList TermList ImpPair Nat -> ImpTryRes .
-  eq $tryImplication(M, T, empty, TL, IP, N) = [nilIPL, false] .
-  eq $tryImplication(M, T, TL, TL', IP, 0) = [nilIPL, false] .
-  ceq $tryImplication(M, T, (T', TL), TL', IP, s(0)) = [IP [T'', Q, SB'], true]
+  *** No hypothesis with the same head as the goal (e.g. a goal proven without induction,
+  *** or a base case): the lemmas are tried directly on the goal.
+  eq tryImplication(M, T, TL, N) = $tryImplication(M, T, TL, TL, nilIPL, N) [owise] .
+
+  op $tryImplication : Module Term TermList TermList ImpPairList Nat -> ImpTryRes .
+  eq $tryImplication(M, T, empty, TL, IPL', N) = [nilIPL, false] .
+  eq $tryImplication(M, T, TL, TL', IPL', 0) = [nilIPL, false] .
+  ceq $tryImplication(M, T, (T', TL), TL', IPL', s(0)) = [IPL' [T'', Q, SB'], true]
    if (SB + SBS) := preSubstitution(M, T', T) /\
       T1 := substitute(T', SB) /\
       numVars(T1) <= numInstVars /\
       [T'', SB', Q] TSPS := allIns(M, [T1, SB, getLabel(M, T')]) /\
       reduce(M, '_implies_[T'', T]) == 'true.Bool .
-  ceq $tryImplication(M, T, (T', TL), TL', IP, s(s(N))) = [IP [T'', Q, SB'], true]
+  ceq $tryImplication(M, T, (T', TL), TL', IPL', s(s(N))) = [IPL' [T'', Q, SB'], true]
    if (SB + SBS) := preSubstitution(M, T', T) /\
       T1 := substitute(T', SB) /\
       numVars(T1) <= numInstVars /\
       [T'', SB', Q] TSPS := allIns(M, [T1, SB, getLabel(M, T')]) /\
-      [IPL, true] := $tryImplication(M, '_implies_[T'', T], TL', TL', IP, s(N)) .
-  eq $tryImplication(M, T, (T', TL), TL', IP, s(N)) = $tryImplication(M, T, TL, TL', IP, s(N)) [owise print "A"] .
+      [IPL, true] := $tryImplication(M, '_implies_[T'', T], TL', TL', IPL', s(N)) .
+  eq $tryImplication(M, T, (T', TL), TL', IPL', s(N)) = $tryImplication(M, T, TL, TL', IPL', s(N)) [owise print "A"] .
 
   ***(
    Function that generates all possible instantiations.

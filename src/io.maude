@@ -464,9 +464,15 @@ mod CIMPA-IO is
      Q =/= 'si or MV =/= noVar /\
      V := varOrDummy(MV) /\
      [PT', PO', QIL] := evalApply(M, Q, PT, V, MACS, PO) /\
+     *** Without induction variable (goals proven without induction), the goals
+     *** previously proven are added as lemmas when the theorem of constants is
+     *** applied to the root goal.
      PT'' := if Q == 'si
              then addProvenGoals(PT', PROVEN, V)
-             else PT'
+             else if Q == 'tc and MV == noVar and rootOnly(PT)
+                  then addProvenGoalsNoInd(PT', PROVEN)
+                  else PT'
+                  fi
              fi /\
      S' := "\n:apply(" + string(Q) + ")" .
 
@@ -895,6 +901,22 @@ mod CIMPA-IO is
      PT'' := addProvenGoals(PT', PROVEN, V) /\
      TQ' := taskQueueForInductiveCases(PT'', PO, SIS, MACS) [print "infer3"] .
 
+ *** The goal does not require induction: the goals previously proven are added as lemmas
+ *** and the proof is developed from the root, starting with the theorem of constants.
+ crl [infer-proof-without-induction] :
+     < cafeInMaude : CIM | state: executeComm, input: (':infer-proof_.['token[T]], TL),
+                           po: nil, ptree: PT, scoreinfo: SIM, macros: MACS, tasks: TQ,
+                           provenGoals: PROVEN, AtS >
+  => < cafeInMaude : CIM | state: computing, input: TL, po: finished, ptree: mtPT, scoreinfo: SIM,
+                           macros: MACS, tasks: TQ', provenGoals: PROVEN, AtS >
+  if Q := downQid(T) /\
+     SIS := SIM[Q] /\
+     eq T' = 'true.Bool [AttS] . EqS := getGoal(PT, nil) /\
+     M := getMod(PT, nil) /\
+     indRequired(SIS, M, T') == empty /\
+     PT' := addProvenGoalsNoInd(PT, PROVEN) /\
+     TQ' := taskQueueForInductiveCases(PT', nil, SIS, MACS) .
+
  *** Currently not fully supported by Maude due to blocking I/O
  crl [infer-proof] :
      < cafeInMaude : CIM | state: executeComm, input: (':infer-proof_.['token[T]], TL), proof: SP,
@@ -931,6 +953,14 @@ mod CIMPA-IO is
      QIL := renameCTF(downQidList(T), "#" + S) /\
      S' := "\n:sel(" + S + ")\n" +
            printTokens(QIL) [print "Task finished: " NL] .
+
+ *** The task is the root goal (goals proven without induction): no goal selection is printed.
+ crl [task-finished-root] :
+     reducedTerm(cafeInMaude, MI, N, T, 'NeQidList)
+     < cafeInMaude : CIM | state: computing, mios: [MI, nil] MIOS, proof: SP, AtS >
+  => < cafeInMaude : CIM | state: computing, mios: [MI, noTask] MIOS, proof: (SP + S'), AtS >
+  if QIL := downQidList(T) /\
+     S' := "\n" + printTokens(QIL) .
 
  *** TODO: Error handling
  crl [task-finished-error] :

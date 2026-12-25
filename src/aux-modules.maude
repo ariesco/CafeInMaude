@@ -891,6 +891,33 @@ fmod ADD-PROVEN is
  eq addProvenGoals(M, EqS, V) = M [owise] .
 
  ***(
+  Function that adds the goals previously proven as hypotheses when the current goal
+  is proven without induction. They are valid lemmas, so they are added with their
+  variables, as non-executable equations to be used by implication. The equations are
+  added to every node of the proof tree.
+ )
+ *** The proof tree is just the root goal: no induction has been applied.
+ op rootOnly : ProofTree -> Bool .
+ eq rootOnly(| M, G, mtPT, N |) = true .
+ eq rootOnly(PT) = false [owise] .
+
+ op addProvenGoalsNoInd : ProofTree EquationSet -> ProofTree .
+ eq addProvenGoalsNoInd(| M, G, PTL, N |, EqS) =
+      | addHyp(M, provenAsHyps(EqS, 0)), G, addProvenGoalsNoInd*(PTL, EqS), N | .
+ eq addProvenGoalsNoInd(PT, EqS) = PT [owise] .
+
+ op addProvenGoalsNoInd* : ProofTreeList EquationSet -> ProofTreeList .
+ eq addProvenGoalsNoInd*(mtPT, EqS) = mtPT .
+ eq addProvenGoalsNoInd*(| M, G, PTL, N | PTL', EqS) =
+      addProvenGoalsNoInd(| M, G, PTL, N |, EqS) addProvenGoalsNoInd*(PTL', EqS) .
+
+ op provenAsHyps : EquationSet Nat -> EquationSet .
+ eq provenAsHyps(none, N) = none .
+ ceq provenAsHyps(eq T = T' [AttS] . EqS, N) = eq T = T' [metadata("HI") label(Q) nonexec AttS] .
+                                               provenAsHyps(EqS, s(N))
+  if Q := qid("proven-goal" + string(N, 10)) .
+
+ ***(
   Function that applies a singleton substitution (in the induction variable).
  )
  op subsituteIndVar : EquationSet Variable Constant Nat -> EquationSet .
