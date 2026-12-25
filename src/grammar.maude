@@ -48,7 +48,7 @@ fmod CafeBUBBLES is
                                             var vars op ops copen cview :goal :ind set-cores
                                             :apply :imp :def :id :proof :infer :show :desc
                                             set-output :save-proof :infer-proof :generate-proof
-                                            :sel :proven :help set-backtrack-bound))] .
+                                            :sel :proven :help set-backtrack-bound :undo))] .
 
   op CafeToken : Qid -> @CafeToken@ [special (id-hook Bubble (1 1)
                             op-hook qidSymbol (<Qids> : ~> Qid)
@@ -61,7 +61,7 @@ fmod CafeBUBBLES is
                                             :proof :infer :show :desc set-cores
                                             set-output :save-proof :infer-proof
                                             :sel :generate-proof :proven copen
-                                            :help set-backtrack-bound))] .
+                                            :help set-backtrack-bound :undo))] .
 endfm
 
 ***(%
@@ -563,6 +563,7 @@ declared or not:
   op :imp[_]by{_} : @CafeToken@ @NeCafeTokenList@ -> @CafeInductiveComm@ [ctor] .
   op :sel(_) : @CafeToken@ -> @CafeInductiveComm@ [ctor] .
   op :postpone`. : -> @CafeInductiveComm@ [ctor] .
+  op :undo`. : -> @CafeInductiveComm@ [ctor] .
   op :show`proof`. : -> @CafeInductiveComm@ [ctor] .
   op :desc`proof`. : -> @CafeInductiveComm@ [ctor] .
   op :desc`. : -> @CafeInductiveComm@ [ctor] .

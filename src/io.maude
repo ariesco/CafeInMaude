@@ -65,10 +65,14 @@ mod IO is
  ***                          ***
  ***     Print & execute      ***
  ***                          ***
+ *** Records the changes made by the last command (see CIMPA-IO), for undo.
+ op record : AttributeSet -> AttributeSet .
+ eq record(AtS) = AtS [owise] .
+
  rl [print&executeComm] :
     wrote(cafeInMaude, stdout)
     < cafeInMaude : CIM | state: print&executeComm, AtS >
- => < cafeInMaude : CIM | state: executeComm, AtS > .
+ => < cafeInMaude : CIM | record(state: executeComm, AtS) > .
 
  ***                        ***
  ***          QUIT          ***
@@ -299,6 +303,139 @@ mod CIMPA-IO is
  op provenGoals:_ : EquationSet -> Attribute [ctor gather (&)] .
  *** Bound in the number of levels for backtracking
  op backtrackLevels:_ : Nat -> Attribute [ctor] .
+ *** Undo: what is needed to revert the next command (the current values of the small
+ *** attributes and the current goal) and the stack of commands that can be reverted.
+ op prev:_ : Delta -> Attribute [ctor] .
+ op undo:_ : DeltaList -> Attribute [ctor gather (&)] .
+
+ ***                                                          ***
+ *** Undo. Only the current goal (a leaf of the proof tree) is ***
+ *** modified by a command, so to revert a command it is      ***
+ *** enough to restore that leaf and the small attributes.    ***
+ ***                                                          ***
+ sorts Delta DeltaList LeafInfo MacroInfo .
+ *** prev: the current goal index, current goal, proof order, induction variable, macros,
+ *** length of the proof script, and goals previously proven.
+ op delta : NatList ProofTree ProofOrder Maybe{Variable} Macros Nat EquationSet -> Delta [ctor] .
+ op noDelta : -> Delta [ctor] .
+ *** The stack keeps no modules (keeping them makes each rewrite step much slower), so the
+ *** goal is kept without its module (taken from the proof tree when reverting) and only
+ *** the names of the macros added.
+ op udelta : NatList LeafInfo ProofOrder Maybe{Variable} MacroInfo Nat EquationSet -> DeltaList [ctor] .
+ op nilDelta : -> DeltaList [ctor] .
+ op _;;_ : DeltaList DeltaList -> DeltaList [ctor assoc id: nilDelta] .
+ op leafG : Goal Nat -> LeafInfo [ctor] .
+ op leafFull : ProofTree -> LeafInfo [ctor] .
+ op noLeaf : -> LeafInfo [ctor] .
+ op sameMacros : -> MacroInfo [ctor] .
+ op added : Qid -> MacroInfo [ctor] .
+ op allMacros : Macros -> MacroInfo [ctor] .
+
+ var  D : Delta .
+ var  B' : Bool .
+ var  DL : DeltaList .
+ vars NL0 : NatList .
+ var  LF : ProofTree .
+ var  LI : LeafInfo .
+ var  MI0 : MacroInfo .
+ var  K : Nat .
+ vars PROVEN0 : EquationSet .
+ var  PO0 : ProofOrder .
+ var  MV0 : Maybe{Variable} .
+ vars MACS0 MACS1 : Macros .
+ var  MCR : Macro .
+ var  T0 : Term .
+ var  MLB : MacroLabel .
+ var  G' : Goal .
+ var  SP' : String .
+
+ *** The delta for the current state.
+ op mkDelta : ProofTree ProofOrder Maybe{Variable} Macros String EquationSet -> Delta .
+ eq mkDelta(PT, NL y PO, MV, MACS, SP, PROVEN) =
+      delta(NL, nodeAt(PT, NL), NL y PO, MV, MACS, length(SP), PROVEN) .
+ eq mkDelta(PT, finished, MV, MACS, SP, PROVEN) =
+      delta(nil, mtPT, finished, MV, MACS, length(SP), PROVEN) .
+
+ *** The delta stored in the stack, given the macros after the command.
+ op compress : Delta Macros -> DeltaList .
+ eq compress(delta(NL0, LF, PO0, MV0, MACS0, K, PROVEN0), MACS) =
+      udelta(NL0, leafInfo(NL0, LF), PO0, MV0, macroInfo(MACS0, MACS), K, PROVEN0) .
+
+ *** The root goal keeps its module: :apply(tc) may add lemmas to it.
+ op leafInfo : NatList ProofTree -> LeafInfo .
+ eq leafInfo(nil, LF) = leafFull(LF) .
+ eq leafInfo(NL, | M, G, PTL, K |) = leafG(G, K) [owise] .
+ eq leafInfo(NL, mtPT) = noLeaf .
+
+ *** Most commands do not change the macros, and :def adds one.
+ op macroInfo : Macros Macros -> MacroInfo .
+ eq macroInfo(MACS0, MACS0) = sameMacros .
+ eq macroInfo(MACS0, MACS0 # M, Q - Eq #) = added(Q) .
+ eq macroInfo(MACS0, MACS0 # M, Q - T0 #) = added(Q) .
+ eq macroInfo(MACS0, MACS0 # M, Q - T0 . MLB #) = added(Q) .
+ eq macroInfo(MACS0, MACS) = allMacros(MACS0) [owise] .
+
+ op removeMacro : Macros Qid -> Macros .
+ eq removeMacro(# M, Q - Eq # MACS, Q) = MACS .
+ eq removeMacro(# M, Q - T0 # MACS, Q) = MACS .
+ eq removeMacro(# M, Q - T0 . MLB # MACS, Q) = MACS .
+ eq removeMacro(MACS, Q) = MACS [owise] .
+
+ op revertMacros : Macros MacroInfo -> Macros .
+ eq revertMacros(MACS, sameMacros) = MACS .
+ eq revertMacros(MACS, added(Q)) = removeMacro(MACS, Q) .
+ eq revertMacros(MACS, allMacros(MACS0)) = MACS0 .
+
+ *** The indices of the nodes in a subtree extend the index of its root.
+ op prefix : NatList NatList -> Bool .
+ eq prefix(NL0, NL0 NL) = true .
+ eq prefix(NL0, NL) = false [owise] .
+
+ *** Node with the given index.
+ op nodeAt : ProofTree NatList -> ProofTree .
+ op nodeAt* : ProofTreeList NatList -> ProofTree .
+ ceq nodeAt(| M, [NL0, Q, EqS, B, B'], PTL, K |, NL) = | M, [NL0, Q, EqS, B, B'], PTL, K |
+  if NL0 == NL .
+ eq nodeAt(| M, [NL0, Q, EqS, B, B'], PTL, K |, NL) =
+      if prefix(NL0, NL) then nodeAt*(PTL, NL) else mtPT fi [owise] .
+ eq nodeAt(mtPT, NL) = mtPT .
+ eq nodeAt*(mtPT, NL) = mtPT .
+ ceq nodeAt*(| M, G, PTL', K | PTL, NL) = if LF == mtPT then nodeAt*(PTL, NL) else LF fi
+  if LF := nodeAt(| M, G, PTL', K |, NL) .
+
+ *** Replaces the node with the given index, updating the sizes in its path.
+ op replaceAt : ProofTree NatList ProofTree -> ProofTree .
+ op replaceAt* : ProofTreeList NatList ProofTree -> ProofTreeList .
+ ceq replaceAt(| M, [NL0, Q, EqS, B, B'], PTL, K |, NL, LF) = LF
+  if NL0 == NL .
+ eq replaceAt(| M, [NL0, Q, EqS, B, B'], PTL, K |, NL, LF) =
+      if prefix(NL0, NL)
+      then | M, [NL0, Q, EqS, B, B'], replaceAt*(PTL, NL, LF), s(size*(replaceAt*(PTL, NL, LF))) |
+      else | M, [NL0, Q, EqS, B, B'], PTL, K |
+      fi [owise] .
+ eq replaceAt(mtPT, NL, LF) = mtPT .
+ eq replaceAt*(mtPT, NL, LF) = mtPT .
+ eq replaceAt*(| M, G, PTL', K | PTL, NL, LF) =
+      replaceAt(| M, G, PTL', K |, NL, LF) replaceAt*(PTL, NL, LF) .
+
+ *** Reverts the proof tree: restores the goal and selects the former current goal.
+ op revert : ProofTree NatList LeafInfo ProofOrder -> ProofTree .
+ eq revert(PT, NL0, LI, finished) = PT .
+ eq revert(PT, NL0, noLeaf, NL y PO0) = selectGoal(PT, NL) .
+ eq revert(PT, NL0, leafFull(LF), NL y PO0) = selectGoal(replaceAt(PT, NL0, LF), NL) .
+ ceq revert(PT, NL0, leafG(G, K), NL y PO0) = selectGoal(replaceAt(PT, NL0, | M, G, mtPT, K |), NL)
+  if | M, G', PTL, N | := nodeAt(PT, NL0) .
+
+ *** A command changed the proof iff it changed the proof script.
+ ceq record(ptree: PT, po: PO, indVar: MV, macros: MACS, proof: SP, provenGoals: PROVEN,
+            prev: D, undo: DL, AtS) =
+     ptree: PT, po: PO, indVar: MV, macros: MACS, proof: SP, provenGoals: PROVEN,
+     prev: mkDelta(PT, PO, MV, MACS, SP, PROVEN),
+     undo: (if D == noDelta then DL else DL ;; compress(D, MACS) fi), AtS
+  if D == noDelta or-else length(SP) =/= plen(D) .
+
+ op plen : Delta -> Nat .
+ eq plen(delta(NL0, LF, PO0, MV0, MACS0, K, PROVEN0)) = K .
 
  ***                               ***
  *** Initial value for attributes. ***
@@ -306,7 +443,8 @@ mod CIMPA-IO is
  op initCiMPA-AtS : -> AttributeSet .
  eq initCiMPA-AtS = scoreinfo: mtSIM, ptree: mtPT, po: finished, tasks: mtTQueue,
                     mios: noOccupation, cores: 1, indVar: noVar, macros: mtMacros,
-                    proof: "", provenGoals: none, backtrackLevels: 6 .
+                    proof: "", provenGoals: none, backtrackLevels: 6,
+                    prev: noDelta, undo: nilDelta .
 
  ***                        ***
  ***       SET CORES        ***
@@ -405,9 +543,10 @@ mod CIMPA-IO is
  ***                        ***
  crl [goal] :
      < cafeInMaude : CIM | state: executeComm, input: (':goal`{_`}[T], TL), ptree: PT,
-                           po: PO, current: M, proof: S, macros: MACS, AtS >
+                           po: PO, current: M, proof: S, macros: MACS, prev: D, undo: DL, AtS >
   => < cafeInMaude : CIM | state: print&executeComm, input: TL, ptree: PT', po: PO',
-                           current: M, proof: S', macros: mtMacros, AtS >
+                           current: M, proof: S', macros: mtMacros, prev: noDelta,
+                           undo: nilDelta, AtS >
      write(stdout, cafeInMaude, printTokens(QIL))
   if [PT', PO', QIL] := evalGoalCommand(M, T, none) /\
      S' := ":goal{" + printGoal(T) + "}" .
@@ -566,6 +705,33 @@ mod CIMPA-IO is
      PT' := selectGoal(PT, fst(PO')) /\
      QIL := '\n 'Sentence printIndex(NL) 'postponed. '\n '\n /\
      S := "\n:postpone ." .
+
+ ***                        ***
+ ***          Undo          ***
+ ***                        ***
+ *** Reverts the last command that changed the proof: the goal it was applied to and
+ *** the small attributes are restored, and the proof script is truncated.
+ crl [undo] :
+     < cafeInMaude : CIM | state: executeComm, input: (':undo`..@CafeInductiveComm@, TL),
+                           ptree: PT, macros: MACS, proof: SP, prev: D,
+                           undo: (DL ;; udelta(NL0, LI, PO0, MV0, MI0, K, PROVEN0)),
+                           po: PO, indVar: MV, provenGoals: PROVEN, AtS >
+  => < cafeInMaude : CIM | state: print&executeComm, input: TL,
+                           ptree: PT', po: PO0, indVar: MV0, macros: MACS1, proof: SP',
+                           provenGoals: PROVEN0, prev: mkDelta(PT', PO0, MV0, MACS1, SP', PROVEN0),
+                           undo: DL, AtS >
+     write(stdout, cafeInMaude, "\nLast command undone.\n" +
+                                (if PO0 == finished then "\n"
+                                 else printTokens(printCurrent(PT')) + "\n" fi))
+  if PT' := revert(PT, NL0, LI, PO0) /\
+     MACS1 := revertMacros(MACS, MI0) /\
+     SP' := substr(SP, 0, K) .
+
+ rl [undo-nothing] :
+     < cafeInMaude : CIM | state: executeComm, input: (':undo`..@CafeInductiveComm@, TL),
+                           undo: nilDelta, AtS >
+  => < cafeInMaude : CIM | state: print&executeComm, input: TL, undo: nilDelta, AtS >
+     write(stdout, cafeInMaude, errorStr + "Nothing to undo.\n\n") .
 
  ***                        ***
  ***       Show proof       ***
@@ -803,9 +969,9 @@ mod CIMPA-IO is
  crl [proven] :
      < cafeInMaude : CIM | state: executeComm, input: (':proven`(_`)['bubble[T]], TL),
                            current: M, provenGoals: PROVEN, proof: SP, AtS >
-  => < cafeInMaude : CIM | state: executeComm, input: TL, current: M,
+  => < cafeInMaude : CIM | record(state: executeComm, input: TL, current: M,
                            provenGoals: (PROVEN eq T' = 'true.Bool [none] .),
-                           proof: (SP + S), AtS >
+                           proof: (SP + S), AtS) >
   if QIL := downQidList(T) /\
      T' := getTerm(metaParse(sigOnly(M), varsFromQidList(QIL), QIL, 'Bool)) /\
      S := "\n:proven(" + printTokens(QIL) + ")" .

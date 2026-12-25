@@ -164,6 +164,10 @@ implies the former goal.
 * **:sel(G)**. This command selects the goal G as next one.
 * **:postpone .**. This command postpones the current goal, so it will not be tried
 again until the rest of goals has been dealt with.
+* **:undo .**. This command undoes the last command that changed the proof
+(for example, **:apply**, **:imp**, **:def**, **:sel**, **:ind on**, or
+**:postpone**). It can be used repeatedly, and the undone commands are not saved
+by **:save-proof**.
 * **:show proof**. This command displays the current goals (that is, the leaves of
 the proof tree). A goal is displayed with * if it has already been proved and with
 **>** if it is the current one.
