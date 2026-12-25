@@ -14,7 +14,7 @@ fmod CafePARSER is
  vars TSM TSM' HSM HSM' MSS : TheorySortMap .
  vars ME ME' ME1 ME2 : ModuleExpression .
  vars PSM PSM' SM SM' VM VM' : SortMap . **** PSM: Principal Sort Map
- vars T T' T'' T''' T1 T2 T3 TP : Term .
+ vars T T' T'' T''' T1 T2 T3 T4 TP : Term .
  vars QIL QIL' QIL'' QIL''' : QidList .
  vars RenS RenS1 RenS2 : RenamingSet .
  var  ParamL ParamL' : ParameterList .
@@ -33,7 +33,7 @@ fmod CafePARSER is
  var  PMAP : ParameterMap .
  vars PM PM' : PreModule .
  vars TrS TrS' : TermSet .
- vars AtS AtS' : AttrSet .
+ vars AtS AtS' AtS'' : AttrSet .
  vars Ty Ty1 Ty2 : Type .
  vars IL : ImportList .
  var  MAS : MembAxSet .
@@ -857,8 +857,9 @@ the list, applying the appropriate function to each element:
       {T1, Srt} := metaParse(FLAT, VS, QIL, anyType) /\
       < T''', AtS > := cafeEqAtS2maudeEqAts(T') /\
       T2 := getTerm(metaParse(FLAT, VS ; VS', downQidList(T'''), Srt)) /\
-      T3 := getTerm(metaParse(FLAT, VS ; VS', downQidList(T''), 'Bool)) /\
-      EqS := ceq T1 = T2 if T3 = 'true.Bool [AtS AtS'] . /\
+      < T4, AtS'' > := cafeEqAtS2maudeEqAts(T'') /\
+      T3 := getTerm(metaParse(FLAT, VS ; VS', downQidList(T4), 'Bool)) /\
+      EqS := ceq T1 = T2 if T3 = 'true.Bool [AtS AtS' AtS''] . /\
       TOP' := addEqs(TOP, EqS) /\
       FLAT' := addEqs(FLAT, EqS) .
   eq parseBubbles(('bceq_=_if_.['CafeBubble[T],'CafeBubble[T'],'CafeBubble[T'']]) | TrS, TOP, FLAT, VS) =
@@ -878,11 +879,12 @@ the list, applying the appropriate function to each element:
       VS' := varsFromQidList(QIL) /\
       {T1, Srt} := metaParse(FLAT, VS, QIL, anyType) /\
       < T''', AtS > := cafeEqAtS2maudeEqAts(T') /\
-      QIL' := downQidList(T'') /\
+      < T4, AtS'' > := cafeEqAtS2maudeEqAts(T'') /\
+      QIL' := downQidList(T4) /\
       occurs(':is, QIL') /\
       T2 := getTerm(metaParse(FLAT, VS ; VS', downQidList(T'''), Srt)) /\
       T3 := getTerm(metaParse(FLAT, VS ; VS', replaceSortPred(QIL'), 'Bool)) /\
-      EqS := ceq T1 = T2 if T3 = 'true.Bool [AtS AtS'] . /\
+      EqS := ceq T1 = T2 if T3 = 'true.Bool [AtS AtS' AtS''] . /\
       TOP' := addEqs(TOP, EqS) /\
       FLAT' := addEqs(FLAT, EqS) .
 
@@ -1037,7 +1039,7 @@ the list, applying the appropriate function to each element:
   op improveLabel : QidList -> LabelPair .
   ceq improveLabel('`[ QIL ':nonexec QIL' '`] ': QIL'') = [ QIL''', nonexec AtS ]
    if [ QIL''', AtS ] := $improveLabel('`[ QIL QIL' '`] ': QIL'') .
-  eq improveLabel(QIL) = [ QIL, none ] [owise] .
+  eq improveLabel(QIL) = $improveLabel(QIL) [owise] .
 
   ***(
    Function that transforms CafeOBJ attributes into Maude attributes.

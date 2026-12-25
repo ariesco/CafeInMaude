@@ -660,30 +660,40 @@ fmod PARSING-MODULE-AUXILIARY is
   If checks they are enclosed into curly braces.
  )
  op cafeEqAtS2maudeEqAts* : TermList -> BubbleParsing .
- ceq cafeEqAtS2maudeEqAts*((TL, ''`{.Qid, ''owise.Qid, TL'', ''`}.Qid)) = < TL, owise AtS >
-  if AtS := getAts(TL'') .
- ceq cafeEqAtS2maudeEqAts*((TL, ''`{.Qid, ''nonexec.Qid, TL'', ''`}.Qid)) = < TL, nonexec AtS >
-  if AtS := getAts(TL'') .
- ceq cafeEqAtS2maudeEqAts*((TL, ''`{.Qid, ''metadata.Qid, TL'', ''`}.Qid)) = < TL, metadata(St) >
-  if St := metadataString(TL'') .
+ ceq cafeEqAtS2maudeEqAts*((TL, ''`{.Qid, T, TL'', ''`}.Qid)) = < TL, AtS >
+  if isAttrKeyword(T) /\
+     AtS := getAts((T, TL'')) .
  eq cafeEqAtS2maudeEqAts*(TL) = < TL, none > [owise] .
 
  ***(
-  Function that extracts attributes that might be placed in the label of the equation.
+  Keywords that can start the attributes of an equation.
  )
- op getAts : TermList -> AttrSet .
- eq getAts((''owise.Qid, TL'')) = owise .
- eq getAts((''nonexec.Qid, TL'')) = nonexec .
- ceq getAts((''metadata.Qid, TL'')) = metadata(St)
-  if St := metadataString(TL'') .
+ op isAttrKeyword : Term -> Bool .
+ eq isAttrKeyword(''owise.Qid) = true .
+ eq isAttrKeyword(''nonexec.Qid) = true .
+ eq isAttrKeyword(''metadata.Qid) = true .
+ eq isAttrKeyword(T) = false [owise] .
+
+ ***(
+  Function that extracts the attributes of an equation. Several attributes can be
+  given, in any order, e.g. {nonexec metadata "text"}.
+ )
+ op getAts : TermList ~> AttrSet .
+ eq getAts((''owise.Qid, TL'')) = owise getAts(TL'') .
+ eq getAts((''nonexec.Qid, TL'')) = nonexec getAts(TL'') .
+ ceq getAts((''metadata.Qid, T, TL'')) = metadata(St) getAts(TL'')
+  if St := metadataString(T) .
  eq getAts(empty) = none .
 
  ***(
-  Function that extracts the string in the metadata attribute.
+  Function that extracts the string in the metadata attribute, removing the quotes.
  )
- op metadataString : TermList -> String .
- eq metadataString(empty) = "" .
- eq metadataString((T, TL)) = string(downQid(T)) + metadataString(TL) .
+ op metadataString : Term -> String .
+ ceq metadataString(T) = if substr(St, 0, 1) == "\"" and substr(St, sd(length(St), 1), 1) == "\""
+                         then substr(St, 1, sd(length(St), 2))
+                         else St
+                         fi
+  if St := string(downQid(T)) .
 
  *** Error module name message.
  op errModName : -> QidList .
