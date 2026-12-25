@@ -191,6 +191,39 @@ CiMPG requires that:
 * All open-close environments open the same module.
 * All the reductions on these environments are related to the proof.
 
+Checking equations that act as lemmas
+-------------------------------------
+
+Proof scores often include equations that are not definitions but properties assumed to
+hold, written as equations so that proofs close. Their left-hand side contains a defined
+(non-constructor) symbol below the top, e.g. `creator(M)`, so they never apply to concrete
+terms and simulation does not reveal them; if one of them is false, a proof that uses it
+proves nothing. The command
+
+* **:check-eqs[T] .** or **:check-eqs[T] N .**, used inside an open-close environment,
+
+looks for these equations and tests them on (at most **N**, by default 1000) states
+reachable from the initial state **T**. Transitions (operators of the sort of **T** with an
+argument of that sort), observers (operators with an argument of that sort and an equation
+for **T**) and the values of their parameters (the constants of the module) are inferred from
+the module, so the environment should declare a small concrete instance:
+
+```
+open NSLPK .
+  ops a b : -> Prin .
+  ops r0 r1 r2 : -> Rand .
+  eq (a = b) = false . eq (a = intruder) = false . eq (b = intruder) = false .
+  eq (r0 = r1) = false . eq (r0 = r2) = false . eq (r1 = r2) = false .
+  :check-eqs[init] 4000 .
+close
+```
+
+For each equation it reports either that no counterexample was found or an instance whose
+condition holds and whose sides reduce to different values, together with the trace that
+reaches the state; this can be checked with a single reduction. The command does not prove
+anything: the absence of counterexamples only concerns the states explored. The file
+**examples/CCiMPG/NSLPK2/check_eqs.cafe** contains the example above.
+
 Using the MFE (discontinued)
 ----------------------------
 

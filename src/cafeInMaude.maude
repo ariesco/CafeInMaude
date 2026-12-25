@@ -13,6 +13,7 @@ load grammar.maude
 load parameter_config.maude
 load cimpg_defs.maude
 load module_parser.maude
+load eqcheck.maude
 load open_close_parsing.maude
 load command_parsing.maude
 load io.maude

@@ -5,6 +5,7 @@ fmod OPEN-CLOSE-PARSER is
  pr CafePARSER .
  pr TRIAL-PAIR .
  pr SUBS .
+ pr EQCHECK .
 
  vars M M' M'' M''' M1 M2 M3 TOP TOP' FLAT FLAT' : Module .
  vars PSM SM VM : SortMap . **** PSM: Principal Sort Map
@@ -97,6 +98,9 @@ fmod OPEN-CLOSE-PARSER is
  eq traverse('red_.['CafeBubble[T]], < QIL, TrS, TL, TL' >) =
                                    < QIL, TrS, (TL, 'red_.['CafeBubble[T]]), (TL', 'red_.['CafeBubble[T]]) > .
  eq traverse(':goal`{_`}[T], < QIL, TrS, TL, TL' >) = < QIL, TrS, TL, (TL', ':goal`{_`}[T]) > .
+ eq traverse(':check-eqs`[_`].['CafeBubble[T]], < QIL, TrS, TL, TL' >) = < QIL, TrS, TL, (TL', ':check-eqs`[_`].[T]) > .
+ eq traverse(':check-eqs`[_`]_.['CafeBubble[T], 'CafeToken[T']], < QIL, TrS, TL, TL' >) =
+                                                                < QIL, TrS, TL, (TL', ':check-eqs`[_`]_.[T, T']) > .
  eq traverse(':ind`on`(_`)['CafeToken[T]], < QIL, TrS, TL, TL' >) = < QIL, TrS, TL, (TL', ':ind`on`(_`)[T]) > .
  eq traverse(':apply`(_`)['neCafeTokenList[T]], < QIL, TrS, TL, TL' >) = < QIL, TrS, TL, (TL', ':apply`(_`)[T]) > .
  eq traverse(':sel`(_`)['CafeToken[T]], < QIL, TrS, TL, TL' >) = < QIL, TrS, TL, (TL', ':sel`(_`)[T]) > .
@@ -151,6 +155,13 @@ fmod OPEN-CLOSE-PARSER is
  ceq processRedThCommands(M, ('red_.['CafeBubble[T]], TL), P, V, MACS, PO, VS, SIM) =
            QIL processRedThCommands(M, TL, P, V, MACS, PO, VS, SIM)
   if QIL := evalRedCommand(M, T, VS) .
+ ceq processRedThCommands(M, (':check-eqs`[_`].[T], TL), P, V, MACS, PO, VS, SIM) =
+           QIL processRedThCommands(M, TL, P, V, MACS, PO, VS, SIM)
+  if QIL := evalCheckEqs(M, T, 1000, VS) .
+ ceq processRedThCommands(M, (':check-eqs`[_`]_.[T, T'], TL), P, V, MACS, PO, VS, SIM) =
+           QIL processRedThCommands(M, TL, P, V, MACS, PO, VS, SIM)
+  if N := rat(string(downQid(T')), 10) /\
+     QIL := evalCheckEqs(M, T, N, VS) .
  ceq processRedThCommands(M, (':goal`{_`}[T], TL), P, V, MACS, PO, VS, SIM) =
            QIL processRedThCommands(M, TL, P', V, MACS, PO', VS, SIM)
   if [P', PO', QIL] := evalGoalCommand(M, T, VS) .
@@ -279,6 +290,16 @@ fmod OPEN-CLOSE-PARSER is
  ***(
   Reduction commands are evaluated.
  )
+ ***(
+  :check-eqs command: the initial state is parsed as in red, and eqcheck infers the
+  transitions, observers and constants from the module.
+ )
+ op evalCheckEqs : Module Term Nat VariableSet -> QidList .
+ ceq evalCheckEqs(M, T, N, VS) = '\n 'Checking 'equations 'on 'at 'most qid(string(N, 10)) 'reachable 'states: ec-auto(M, T', N) '\n
+  if QIL := downQidList(T) /\
+     T' := getTerm(metaParse(sigOnly(M), VS ; varsFromQidList(QIL), QIL, anyType)) .
+ eq evalCheckEqs(M, T, N, VS) = '\n 'Error: 'no 'parse 'for 'term: downQidList(T) '\n [owise] .
+
  op evalRedCommand : Module Term VariableSet -> QidList .
  ceq evalRedCommand(M, T, VS) = QIL'
   if QIL := downQidList(T) /\

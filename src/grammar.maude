@@ -48,7 +48,7 @@ fmod CafeBUBBLES is
                                             var vars op ops copen cview :goal :ind set-cores
                                             :apply :imp :def :id :proof :infer :show :desc
                                             set-output :save-proof :infer-proof :generate-proof
-                                            :sel :proven :help set-backtrack-bound :undo
+                                            :sel :proven :help set-backtrack-bound :undo :check-eqs
                                             pred preds bop bops cq beq bceq bcq trns ctrns
                                             btrans bctrans btrns bctrns idem idempotent
                                             associative commutative))] .
@@ -64,7 +64,7 @@ fmod CafeBUBBLES is
                                             :proof :infer :show :desc set-cores
                                             set-output :save-proof :infer-proof
                                             :sel :generate-proof :proven copen
-                                            :help set-backtrack-bound :undo))] .
+                                            :help set-backtrack-bound :undo :check-eqs))] .
 endfm
 
 ***(%
@@ -574,6 +574,11 @@ declared or not:
   op :show`proof`. : -> @CafeInductiveComm@ [ctor] .
   op :desc`proof`. : -> @CafeInductiveComm@ [ctor] .
   op :desc`. : -> @CafeInductiveComm@ [ctor] .
+
+  *** Equations that act as lemmas, checked on reachable states from the given
+  *** initial state (optionally, the number of states)
+  op :check-eqs[_]. : @CafeBubble@ -> @CafeInductiveComm@ [ctor] .
+  op :check-eqs[_]_. : @CafeBubble@ @CafeToken@ -> @CafeInductiveComm@ [ctor] .
 
   op :id(_) : @CafeToken@ -> @CafeInductiveComm@ [ctor] .
   op :proof(_) : @CafeToken@ -> @CafeInductiveComm@ [ctor] .

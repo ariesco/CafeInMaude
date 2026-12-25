@@ -1,0 +1,15 @@
+-- Checks the equations of NSLPK that act as lemmas (their left-hand side has a
+-- defined symbol below the top) on the states reachable from init with two
+-- principals besides the intruder and three random numbers.
+-- Before commit 885d0f4 three of them were false: in states where the intruder
+-- forwards a cipher with a forged header, their conditions hold and their sides differ.
+
+load ../examples/CCiMPG/NSLPK2/nslpk.cafe .
+
+open NSLPK .
+  ops a b : -> Prin .
+  ops r0 r1 r2 : -> Rand .
+  eq (a = b) = false . eq (a = intruder) = false . eq (b = intruder) = false .
+  eq (r0 = r1) = false . eq (r0 = r2) = false . eq (r1 = r2) = false .
+  :check-eqs[init] 4000 .
+close

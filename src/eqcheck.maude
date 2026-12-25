@@ -1,0 +1,483 @@
+*** eqcheck: equations that act as lemmas, checked on reachable states.
+***
+*** An equation is suspicious when its left-hand side has a defined (non-constructor)
+*** symbol below the top, e.g. nonce2(cipher2(M)): it never applies to concrete terms and
+*** only acts inside proofs, on symbolic constants. For each suspicious equation we look for
+*** an instance on a reachable state of a concrete instance of the system whose condition
+*** holds and whose two sides, once reduced, differ.
+***
+*** Reachable states are built by breadth-first search from init; a state is the record of
+*** its observer values (see ec-addRec). Transitions and observers are given as patterns
+*** whose state variable is S of the system sort (the sort of init), e.g. want(S:Sys, I:Pid).
+*** The parameters of the transitions, and the variables of the equations,
+*** take as values the subterms of the observer values in the state, plus some given
+*** constants. Conditions X = t are solved in order, binding X to t when t is known.
+
+fmod EC-TERM-SET is
+  pr META-LEVEL .
+  sort EcTermSet .
+  subsort Term < EcTermSet .
+  op ecMtTS : -> EcTermSet [ctor] .
+  op _<+>_ : EcTermSet EcTermSet -> EcTermSet [ctor assoc comm id: ecMtTS] .
+  var T : Term . var TS : EcTermSet .
+  eq T <+> T = T .
+  op _ec-in_ : Term EcTermSet -> Bool .
+  eq T ec-in (T <+> TS) = true .
+  eq T ec-in TS = false [owise] .
+endfm
+
+fmod EQCHECK is
+  pr EC-TERM-SET .
+  pr CONVERSION .
+
+  vars T T' T'' L R C D ST : Term . vars TL TL' VALS POOL DOM : TermList .
+  vars Q F : Qid . vars QL FREE VS : QidList . var V : Variable . var CT : Constant .
+  var M : Module . vars SB SB' : Substitution . var E : Equation . var ES : EquationSet .
+  var AS : AttrSet . vars CD CD' : Condition . vars N N' B B' K : Nat . var S : Sort .
+  var TY : Type . var TYL : TypeList . var ODS : OpDeclSet . var TSET : EcTermSet .
+
+  *** ---------------------------------------------------------------- utilities
+  op ec-red : Module Term -> Term .
+  eq ec-red(M, T) = getTerm(metaReduce(M, T)) .
+
+  op ec-inst : TermList Substitution -> TermList .
+  op ec-inst1 : Term Substitution -> Term .
+  eq ec-inst(empty, SB) = empty .
+  eq ec-inst((T, TL), SB) = (ec-inst1(T, SB), ec-inst(TL, SB)) .
+  eq ec-inst1(V, (V <- T ; SB)) = T .
+  eq ec-inst1(CT, SB) = CT .
+  eq ec-inst1(Q[TL], SB) = Q[ec-inst(TL, SB)] .
+  eq ec-inst1(T, SB) = T [owise] .
+
+  op ec-vars : TermList -> QidList .
+  op ec-vars1 : Term -> QidList .
+  eq ec-vars(empty) = nil .
+  eq ec-vars((T, TL)) = ec-dedup(ec-vars1(T) ec-vars(TL)) .
+  eq ec-vars1(V) = V .
+  eq ec-vars1(CT) = nil .
+  eq ec-vars1(Q[TL]) = ec-vars(TL) .
+
+  op ec-dedup : QidList -> QidList .
+  eq ec-dedup(QL Q QL' Q QL'') = ec-dedup(QL Q QL' QL'') .
+  eq ec-dedup(QL) = QL [owise] .
+  vars QL' QL'' : QidList .
+
+  op ec-bound : QidList Substitution -> Bool .
+  eq ec-bound(nil, SB) = true .
+  eq ec-bound(V QL, (V <- T ; SB)) = ec-bound(QL, (V <- T ; SB)) .
+  eq ec-bound(QL, SB) = false [owise] .
+
+  op ec-unbound : QidList Substitution -> QidList .
+  eq ec-unbound(nil, SB) = nil .
+  eq ec-unbound(V QL, (V <- T ; SB)) = ec-unbound(QL, (V <- T ; SB)) .
+  eq ec-unbound(V QL, SB) = V ec-unbound(QL, SB) [owise] .
+
+  op ec-condVars : Condition -> QidList .
+  eq ec-condVars(nil) = nil .
+  eq ec-condVars(L = R /\ CD) = ec-vars((L, R)) ec-condVars(CD) .
+  eq ec-condVars(L := R /\ CD) = ec-vars((L, R)) ec-condVars(CD) .
+  eq ec-condVars(T : S /\ CD) = ec-vars(T) ec-condVars(CD) .
+  eq ec-condVars(L => R /\ CD) = ec-vars((L, R)) ec-condVars(CD) .
+
+  *** all subterms of a list of terms
+  op ec-subterms : TermList -> EcTermSet .
+  eq ec-subterms(empty) = ecMtTS .
+  eq ec-subterms((T, TL)) = ec-subterms1(T) <+> ec-subterms(TL) .
+  op ec-subterms1 : Term -> EcTermSet .
+  eq ec-subterms1(V) = ecMtTS .
+  eq ec-subterms1(CT) = CT .
+  eq ec-subterms1(Q[TL]) = (Q[TL]) <+> ec-subterms(TL) .
+
+  op ec-toList : EcTermSet -> TermList .
+  eq ec-toList(ecMtTS) = empty .
+  eq ec-toList(T <+> TSET) = (T, ec-toList(TSET)) .
+
+  *** values of sort S among the terms of the pool
+  op ec-ofSort : Module TermList Sort -> TermList .
+  eq ec-ofSort(M, empty, S) = empty .
+  eq ec-ofSort(M, (T, TL), S) =
+       if sortLeq(M, leastSort(M, T), S) then (T, ec-ofSort(M, TL, S)) else ec-ofSort(M, TL, S) fi .
+
+  op ec-getSort : Variable -> Sort .
+  eq ec-getSort(V) = getType(V) .
+
+  op ec-len : TermList -> Nat .
+  eq ec-len(empty) = 0 .
+  eq ec-len((T, TL)) = s ec-len(TL) .
+
+  op ec-take : Nat TermList -> TermList .
+  eq ec-take(0, TL) = empty .
+  eq ec-take(s N, empty) = empty .
+  eq ec-take(s N, (T, TL)) = (T, ec-take(N, TL)) .
+
+  *** ------------------------------------------------- constructors and suspicion
+  op ec-opName : Term -> Qid .
+  eq ec-opName(Q[TL]) = Q .
+  eq ec-opName(CT) = getName(CT) .
+
+  op ec-arity : Term -> Nat .
+  eq ec-arity(Q[TL]) = ec-len(TL) .
+  eq ec-arity(CT) = 0 .
+
+  op ec-isCtor : OpDeclSet Qid Nat -> Bool .
+  eq ec-isCtor((op Q : TYL -> TY [ctor AS] .) ODS, Q, N) =
+       if size(TYL) == N then true else ec-isCtor(ODS, Q, N) fi .
+  eq ec-isCtor(ODS, Q, N) = false [owise] .
+
+  op ec-boolOp : Qid -> Bool .
+  eq ec-boolOp(Q) = Q == '_and_ or Q == 'not_ or Q == '_or_ or Q == '_xor_ or
+                 Q == '_implies_ or Q == '_=_ or Q == 'if_then_else_fi .
+
+  *** a defined symbol strictly below the top
+  op ec-nested : OpDeclSet TermList Nat -> Bool .
+  op ec-nested1 : OpDeclSet Term Nat -> Bool .
+  eq ec-nested(ODS, empty, N) = false .
+  eq ec-nested(ODS, (T, TL), N) = ec-nested1(ODS, T, N) or ec-nested(ODS, TL, N) .
+  eq ec-nested1(ODS, V, N) = false .
+  eq ec-nested1(ODS, T, N) =
+       (N > 0 and not ec-isCtor(ODS, ec-opName(T), ec-arity(T)) and not ec-boolOp(ec-opName(T)))
+       or (T :: Constant == false and ec-nested(ODS, ec-args(T), s N)) [owise] .
+
+  op ec-args : Term -> TermList .
+  eq ec-args(Q[TL]) = TL .
+  eq ec-args(CT) = empty .
+
+  *** symbols that no equation defines (e.g. constants a, b : -> Pid) are free: they are
+  *** marked as constructors
+  op ec-markFree : OpDeclSet QidList -> OpDeclSet .
+  eq ec-markFree((op Q : TYL -> TY [ctor AS] .) ODS, QL) = (op Q : TYL -> TY [ctor AS] .) ec-markFree(ODS, QL) .
+  eq ec-markFree((op Q : TYL -> TY [AS] .) ODS, QL) =
+       if ec-occurs(Q, QL) then (op Q : TYL -> TY [AS] .) else (op Q : TYL -> TY [ctor AS] .) fi
+       ec-markFree(ODS, QL) [owise] .
+  eq ec-markFree(none, QL) = none .
+  op ec-occurs : Qid QidList -> Bool .
+  eq ec-occurs(Q, QL Q QL') = true .
+  eq ec-occurs(Q, QL) = false [owise] .
+  op ec-tops : EquationSet -> QidList .
+  eq ec-tops(none) = nil .
+  eq ec-tops((eq L = R [AS] .) ES) = ec-opName(L) ec-tops(ES) .
+  eq ec-tops((ceq L = R if CD [AS] .) ES) = ec-opName(L) ec-tops(ES) .
+
+  op ec-suspicious : OpDeclSet EquationSet -> EquationSet .
+  eq ec-suspicious(ODS, none) = none .
+  eq ec-suspicious(ODS, (eq L = R [AS] .) ES) =
+       if ec-nested1(ODS, L, 0) then (eq L = R [AS] .) else none fi ec-suspicious(ODS, ES) .
+  eq ec-suspicious(ODS, (ceq L = R if CD [AS] .) ES) =
+       if ec-nested1(ODS, L, 0) then (ceq L = R if CD [AS] .) else none fi ec-suspicious(ODS, ES) .
+
+  *** ------------------------------------------------------------ reachable states
+  *** As in the Python version, a state is a record of observer values: the module is
+  *** extended with $rec : S1 ... Sn -> Sys and the equations o_i($rec(F1, ..., Fn)) = Fi,
+  *** so transitions and observers are computed in one step, not from init. A state of
+  *** the search is $st[record, trace]; the trace, tau_n(... tau_1(init)), is what we report.
+  op ec-addRec : Module TermList Sort -> Module .
+  eq ec-addRec(M, OBS, S) =
+       ec-extend(M, (op '$rec : ec-obsSorts(M, OBS) -> S [ctor] .),
+         ec-recEqs(OBS, ec-svOf(S), '$rec[ec-recVars(M, OBS, 1)], ec-recVars(M, OBS, 1))) .
+  op ec-extend : Module OpDecl EquationSet -> Module .
+  eq ec-extend(fmod H is IL sorts SS . SSDS OPDS MAS EQS endfm, OD, ES) =
+       fmod H is IL sorts SS . SSDS (OPDS OD) MAS (EQS ES) endfm .
+  eq ec-extend(mod H is IL sorts SS . SSDS OPDS MAS EQS RLS endm, OD, ES) =
+       mod H is IL sorts SS . SSDS (OPDS OD) MAS (EQS ES) RLS endm .
+  eq ec-extend(fth H is IL sorts SS . SSDS OPDS MAS EQS endfth, OD, ES) =
+       fth H is IL sorts SS . SSDS (OPDS OD) MAS (EQS ES) endfth .
+  eq ec-extend(th H is IL sorts SS . SSDS OPDS MAS EQS RLS endth, OD, ES) =
+       th H is IL sorts SS . SSDS (OPDS OD) MAS (EQS ES) RLS endth .
+  var H : Header . var IL : ImportList . var SS : SortSet . var SSDS : SubsortDeclSet .
+  var OPDS : OpDeclSet . var MAS : MembAxSet . var EQS : EquationSet . var RLS : RuleSet . var OD : OpDecl .
+
+  *** the variable that stands for the state in transitions and observers: S of the system sort
+  op ec-svOf : Sort -> Variable .
+  eq ec-svOf(S) = qid("S:" + string(S)) .
+  *** the system sort of a module extended by ec-addRec
+  op ec-sys : Module -> Sort [memo] .
+  eq ec-sys(M) = ec-recSort(getOps(M)) .
+  op ec-recSort : OpDeclSet -> Sort .
+  eq ec-recSort((op '$rec : TYL -> S [AS] .) ODS) = S .
+  op ec-sv : Module -> Variable [memo] .
+  eq ec-sv(M) = ec-svOf(ec-sys(M)) .
+
+  op ec-obsSorts : Module TermList -> TypeList .
+  eq ec-obsSorts(M, empty) = nil .
+  eq ec-obsSorts(M, (T, TL)) = leastSort(M, T) ec-obsSorts(M, TL) .
+  op ec-recVars : Module TermList Nat -> TermList .
+  eq ec-recVars(M, empty, N) = empty .
+  eq ec-recVars(M, (T, TL), N) =
+       (qid("F" + string(N, 10) + ":" + string(leastSort(M, T))), ec-recVars(M, TL, s N)) .
+  op ec-recEqs : TermList Variable Term TermList -> EquationSet .
+  eq ec-recEqs(empty, V', R, VALS) = none .
+  eq ec-recEqs((T, TL), V', R, (V, VALS)) = (eq ec-inst1(T, (V' <- R)) = V [none] .) ec-recEqs(TL, V', R, VALS) .
+  var V' : Variable .
+
+  op ec-recOf : Term -> Term .
+  eq ec-recOf('$st[R, T]) = R .
+  op ec-traceOf : Term -> Term .
+  eq ec-traceOf('$st[R, T]) = T .
+  op ec-initial : Module TermList Term -> Term .
+  eq ec-initial(M, OBS, T) = '$st['$rec[ec-red*(M, ec-inst(OBS, (ec-sv(M) <- T)))], T] .
+
+  op ec-key : Module TermList Term -> Term .
+  eq ec-key(M, TL, ST) = ec-recOf(ST) .
+  op ec-red* : Module TermList -> TermList .
+  eq ec-red*(M, empty) = empty .
+  eq ec-red*(M, (T, TL)) = (ec-red(M, T), ec-red*(M, TL)) .
+
+  *** pool of values of a state: subterms of its observer values, plus the given constants
+  op ec-pool : Module TermList TermList Term -> TermList .
+  eq ec-pool(M, TL, TL', ST) = ec-toList(ec-subterms(ec-args(ec-recOf(ST))) <+> ec-subterms(TL')) .
+
+  *** instances of a transition pattern: its variables other than the state one range over the pool
+  op ec-instances : Module Term QidList Substitution TermList Nat -> TermList .
+  eq ec-instances(M, T, nil, SB, POOL, K) = ec-inst1(T, SB) .
+  eq ec-instances(M, T, V QL, SB, POOL, K) = ec-instances*(M, T, V, QL, SB, ec-take(K, ec-ofSort(M, POOL, ec-getSort(V))), POOL, K) .
+  op ec-instances* : Module Term Variable QidList Substitution TermList TermList Nat -> TermList .
+  eq ec-instances*(M, T, V, QL, SB, empty, POOL, K) = empty .
+  eq ec-instances*(M, T, V, QL, SB, (D, DOM), POOL, K) =
+       (ec-instances(M, T, QL, (SB ; V <- D), POOL, K), ec-instances*(M, T, V, QL, SB, DOM, POOL, K)) .
+
+  op ec-succs : Module TermList TermList TermList Term Nat -> TermList .
+  eq ec-succs(M, empty, OBS, EX, ST, K) = empty .
+  eq ec-succs(M, (T, TL), OBS, EX, ST, K) =
+       (ec-step(M, OBS, ec-instances(M, T, ec-remove(ec-sv(M), ec-vars(T)), none, ec-pool(M, OBS, EX, ST), K), ST),
+        ec-succs(M, TL, OBS, EX, ST, K)) .
+  vars OBS EX TAUS : TermList .
+
+  op ec-remove : Qid QidList -> QidList .
+  eq ec-remove(Q, QL Q QL') = ec-remove(Q, QL QL') .
+  eq ec-remove(Q, QL) = QL [owise] .
+
+  *** effective transitions only: tau(record) must not reduce to the record
+  op ec-step : Module TermList TermList Term -> TermList .
+  op ec-step* : Module TermList Term TermList Term Term -> TermList .
+  eq ec-step(M, OBS, empty, ST) = empty .
+  eq ec-step(M, OBS, (T, TL), ST) = ec-step*(M, OBS, T, TL, ST, ec-red(M, ec-inst1(T, (ec-sv(M) <- ec-recOf(ST))))) .
+  eq ec-step*(M, OBS, T, TL, ST, T') =
+       if T' == ec-recOf(ST) then ec-step(M, OBS, TL, ST)
+       else ('$st['$rec[ec-red*(M, ec-inst(OBS, (ec-sv(M) <- T')))], ec-inst1(T, (ec-sv(M) <- ec-traceOf(ST)))],
+             ec-step(M, OBS, TL, ST)) fi .
+
+  *** breadth-first search: frontier, keys seen, states found (most recent first), how many
+  op ec-bfs : Module TermList TermList TermList TermList EcTermSet TermList Nat Nat Nat -> TermList .
+  op ec-bfs* : Module TermList TermList TermList TermList TermList EcTermSet TermList Nat Nat Nat -> TermList .
+  eq ec-bfs(M, TAUS, OBS, EX, empty, TSET, TL, B, N, K) = TL .
+  eq ec-bfs(M, TAUS, OBS, EX, (ST, TL'), TSET, TL, B, N, K) =
+       if B >= N then TL
+       else ec-bfs*(M, TAUS, OBS, EX, TL', ec-succs(M, TAUS, OBS, EX, ST, K), TSET, TL, B, N, K) fi .
+  eq ec-bfs*(M, TAUS, OBS, EX, TL', empty, TSET, TL, B, N, K) = ec-bfs(M, TAUS, OBS, EX, TL', TSET, TL, B, N, K) .
+  eq ec-bfs*(M, TAUS, OBS, EX, TL', (T, TL''), TSET, TL, B, N, K) =
+       ec-bfs**(M, TAUS, OBS, EX, TL', T, TL'', ec-key(M, OBS, T), TSET, TL, B, N, K) .
+  op ec-bfs** : Module TermList TermList TermList TermList Term TermList Term EcTermSet TermList Nat Nat Nat -> TermList .
+  eq ec-bfs**(M, TAUS, OBS, EX, TL', T, TL'', T', TSET, TL, B, N, K) =
+       if B >= N or-else T' ec-in TSET
+       then ec-bfs*(M, TAUS, OBS, EX, TL', TL'', TSET, TL, B, N, K)
+       else ec-bfs*(M, TAUS, OBS, EX, (TL', T), TL'', TSET <+> T', (TL, T), s B, N, K) fi .
+  var TL'' : TermList .
+
+  op ec-states : Module Term TermList TermList TermList Nat Nat -> TermList .
+  eq ec-states(M, T, TAUS, OBS, EX, N, K) =
+       ec-bfs(M, TAUS, OBS, EX, ec-initial(M, OBS, T), ec-key(M, OBS, ec-initial(M, OBS, T)), ec-initial(M, OBS, T), 1, N, K) .
+
+  *** ------------------------------------------------------- checking an equation
+  sort EcOut .
+  op ec-found : Substitution Term Term -> EcOut [ctor] .
+  op ec-fail : Nat -> EcOut [ctor] .
+
+  *** split conjunctions in conditions C = true
+  op ec-split : Condition -> Condition .
+  eq ec-split(nil) = nil .
+  eq ec-split('_and_[T, T'] = 'true.Bool /\ CD) = ec-split(T = 'true.Bool /\ T' = 'true.Bool /\ CD) .
+  eq ec-split(L = R /\ CD) = (L = R) /\ ec-split(CD) [owise] .
+  eq ec-split(L := R /\ CD) = (L := R) /\ ec-split(CD) .
+  eq ec-split(T : S /\ CD) = (T : S) /\ ec-split(CD) .
+
+  op ec-dom : Module Variable Term TermList -> TermList .
+  eq ec-dom(M, V, ST, POOL) = if ec-getSort(V) == ec-sys(M) then ST else ec-ofSort(M, POOL, ec-getSort(V)) fi .
+
+  *** go(M, lhs, rhs, goals, all vars, binding, state, pool, budget)
+  op ec-go : Module Term Term Condition QidList Substitution Term TermList Nat -> EcOut .
+  op ec-try : Module Term Term Condition QidList Substitution Term TermList Nat Variable TermList -> EcOut .
+  op ec-free : Module Term Term QidList Substitution Term TermList Nat -> EcOut .
+  op ec-tryFree : Module Term Term QidList Substitution Term TermList Nat Variable TermList -> EcOut .
+
+  eq ec-go(M, L, R, CD, VS, SB, ST, POOL, 0) = ec-fail(0) .
+  *** all goals solved: the remaining variables are enumerated
+  eq ec-go(M, L, R, nil, VS, SB, ST, POOL, s B) = ec-free(M, L, R, ec-unbound(VS, SB), SB, ST, POOL, B) .
+  *** X = t with X unbound and t known: assignment
+  ceq ec-go(M, L, R, ('_=_[V, T] = 'true.Bool /\ CD), VS, SB, ST, POOL, s B) =
+       ec-go(M, L, R, CD, VS, (SB ; V <- ec-red(M, ec-inst1(T, SB))), ST, POOL, B)
+   if not ec-bound(V, SB) /\ ec-bound(ec-vars(T), SB) .
+  ceq ec-go(M, L, R, ('_=_[T, V] = 'true.Bool /\ CD), VS, SB, ST, POOL, s B) =
+       ec-go(M, L, R, CD, VS, (SB ; V <- ec-red(M, ec-inst1(T, SB))), ST, POOL, B)
+   if not ec-bound(V, SB) /\ ec-bound(ec-vars(T), SB) .
+  ceq ec-go(M, L, R, (V = T /\ CD), VS, SB, ST, POOL, s B) =
+       ec-go(M, L, R, CD, VS, (SB ; V <- ec-red(M, ec-inst1(T, SB))), ST, POOL, B)
+   if not ec-bound(V, SB) /\ ec-bound(ec-vars(T), SB) .
+  ceq ec-go(M, L, R, (V := T /\ CD), VS, SB, ST, POOL, s B) =
+       ec-go(M, L, R, CD, VS, (SB ; V <- ec-red(M, ec-inst1(T, SB))), ST, POOL, B)
+   if not ec-bound(V, SB) /\ ec-bound(ec-vars(T), SB) .
+  *** a goal whose variables are all bound: check it
+  ceq ec-go(M, L, R, (T = T' /\ CD), VS, SB, ST, POOL, s B) =
+       if ec-red(M, ec-inst1(T, SB)) == ec-red(M, ec-inst1(T', SB)) then ec-go(M, L, R, CD, VS, SB, ST, POOL, B) else ec-fail(B) fi
+   if ec-bound(ec-vars((T, T')), SB) .
+  ceq ec-go(M, L, R, (T := T' /\ CD), VS, SB, ST, POOL, s B) =
+       if ec-red(M, ec-inst1(T, SB)) == ec-red(M, ec-inst1(T', SB)) then ec-go(M, L, R, CD, VS, SB, ST, POOL, B) else ec-fail(B) fi
+   if ec-bound(ec-vars((T, T')), SB) .
+  ceq ec-go(M, L, R, (T : S /\ CD), VS, SB, ST, POOL, s B) =
+       if sortLeq(M, leastSort(M, ec-red(M, ec-inst1(T, SB))), S) then ec-go(M, L, R, CD, VS, SB, ST, POOL, B) else ec-fail(B) fi
+   if ec-bound(ec-vars(T), SB) .
+  *** otherwise, enumerate the first unbound variable of the goal
+  eq ec-go(M, L, R, CD, VS, SB, ST, POOL, s B) =
+       ec-try(M, L, R, CD, VS, SB, ST, POOL, B, ec-firstVar(ec-unbound(ec-condVars(CD), SB)),
+           ec-dom(M, ec-firstVar(ec-unbound(ec-condVars(CD), SB)), ST, POOL)) [owise] .
+
+  op ec-firstVar : QidList -> Variable .
+  eq ec-firstVar(V QL) = V .
+
+  eq ec-try(M, L, R, CD, VS, SB, ST, POOL, B, V, empty) = ec-fail(B) .
+  eq ec-try(M, L, R, CD, VS, SB, ST, POOL, B, V, (D, DOM)) =
+       ec-retry(ec-go(M, L, R, CD, VS, (SB ; V <- D), ST, POOL, B), M, L, R, CD, VS, SB, ST, POOL, V, DOM) .
+  op ec-retry : EcOut Module Term Term Condition QidList Substitution Term TermList Variable TermList -> EcOut .
+  eq ec-retry(ec-found(SB', T, T'), M, L, R, CD, VS, SB, ST, POOL, V, DOM) = ec-found(SB', T, T') .
+  eq ec-retry(ec-fail(B), M, L, R, CD, VS, SB, ST, POOL, V, DOM) = ec-try(M, L, R, CD, VS, SB, ST, POOL, B, V, DOM) .
+
+  *** free variables: every combination, until both sides differ
+  eq ec-free(M, L, R, nil, SB, ST, POOL, B) =
+       if ec-red(M, ec-inst1(L, SB)) == ec-red(M, ec-inst1(R, SB)) then ec-fail(B)
+       else ec-found(SB, ec-red(M, ec-inst1(L, SB)), ec-red(M, ec-inst1(R, SB))) fi .
+  eq ec-free(M, L, R, V QL, SB, ST, POOL, 0) = ec-fail(0) .
+  eq ec-free(M, L, R, V QL, SB, ST, POOL, s B) = ec-tryFree(M, L, R, QL, SB, ST, POOL, B, V, ec-dom(M, V, ST, POOL)) .
+  eq ec-tryFree(M, L, R, QL, SB, ST, POOL, B, V, empty) = ec-fail(B) .
+  eq ec-tryFree(M, L, R, QL, SB, ST, POOL, B, V, (D, DOM)) =
+       ec-refree(ec-free(M, L, R, QL, (SB ; V <- D), ST, POOL, B), M, L, R, QL, SB, ST, POOL, V, DOM) .
+  op ec-refree : EcOut Module Term Term QidList Substitution Term TermList Variable TermList -> EcOut .
+  eq ec-refree(ec-found(SB', T, T'), M, L, R, QL, SB, ST, POOL, V, DOM) = ec-found(SB', T, T') .
+  eq ec-refree(ec-fail(B), M, L, R, QL, SB, ST, POOL, V, DOM) = ec-tryFree(M, L, R, QL, SB, ST, POOL, B, V, DOM) .
+
+  *** one equation on a list of states
+  sort EcResult EcResults .
+  subsort EcResult < EcResults .
+  op ec-noCex : Equation Nat -> EcResult [ctor] .
+  op ec-cex : Equation Term Substitution Term Term -> EcResult [ctor] .
+  op nil : -> EcResults [ctor] .
+  op __ : EcResults EcResults -> EcResults [ctor assoc id: nil] .
+
+  op ec-checkEq : Module Equation TermList TermList TermList Nat -> EcResult .
+  op ec-checkEq* : Module Equation TermList TermList TermList Nat Nat -> EcResult .
+  eq ec-checkEq(M, E, TL, OBS, EX, B) = ec-checkEq*(M, E, TL, OBS, EX, B, 0) .
+  eq ec-checkEq*(M, E, empty, OBS, EX, B, N) = ec-noCex(E, N) .
+  eq ec-checkEq*(M, E, (ST, TL), OBS, EX, B, N) =
+       ec-result(ec-attempt(M, E, ec-recOf(ST), ec-pool(M, OBS, EX, ST), B), M, E, ST, TL, OBS, EX, B, N) .
+  op ec-attempt : Module Equation Term TermList Nat -> EcOut .
+  eq ec-attempt(M, eq L = R [AS] ., ST, POOL, B) = ec-go(M, L, R, nil, ec-vars((L, R)), none, ST, POOL, B) .
+  eq ec-attempt(M, ceq L = R if CD [AS] ., ST, POOL, B) =
+       ec-go(M, L, R, ec-split(CD), ec-dedup(ec-vars((L, R)) ec-condVars(CD)), none, ST, POOL, B) .
+  op ec-result : EcOut Module Equation Term TermList TermList TermList Nat Nat -> EcResult .
+  eq ec-result(ec-found(SB, T, T'), M, E, ST, TL, OBS, EX, B, N) = ec-cex(E, ST, SB, T, T') .
+  eq ec-result(ec-fail(K), M, E, ST, TL, OBS, EX, B, N) = ec-checkEq*(M, E, TL, OBS, EX, B, s N) .
+
+  op ec-checkEqs : Module EquationSet TermList TermList TermList Nat -> EcResults .
+  eq ec-checkEqs(M, none, TL, OBS, EX, B) = nil .
+  eq ec-checkEqs(M, E ES, TL, OBS, EX, B) = ec-checkEq(M, E, TL, OBS, EX, B) ec-checkEqs(M, ES, TL, OBS, EX, B) .
+
+  *** eqcheck(test module, module with the equations to check, init, transitions, observers,
+  ***         constants, number of states, instances per parameter, budget per state)
+  op eqcheck : Module Module Term TermList TermList TermList Nat Nat Nat -> EcResults .
+  eq eqcheck(M, M', T, TAUS, OBS, EX, N, K, B) = ec-eqcheck*(M, ec-suspicious(ec-markFree(getOps(M), ec-tops(getEqs(M))), getEqs(M')), T, TAUS, OBS, EX, N, K, B) .
+  *** states are only built when there is something to check
+  op ec-eqcheck* : Module EquationSet Term TermList TermList TermList Nat Nat Nat -> EcResults .
+  eq ec-eqcheck*(M, none, T, TAUS, OBS, EX, N, K, B) = nil .
+  eq ec-eqcheck*(M, E ES, T, TAUS, OBS, EX, N, K, B) =
+       ec-checkEqs(ec-addRec(M, OBS, leastSort(M, T)), E ES, ec-states(ec-addRec(M, OBS, leastSort(M, T)), T, TAUS, OBS, EX, N, K), OBS, EX, B) .
+  var M' : Module .
+
+  *** ------------------------------------------------------- inferring the system
+  *** From a module and an initial state: transitions are the operators of the system
+  *** sort with an argument of that sort; observers are the operators with an argument of
+  *** the system sort, another range, and an equation for init; the other arguments of the
+  *** observers range over the constants of the module.
+  op ec-auto : Module Term Nat -> QidList .
+  eq ec-auto(M, T, N) = ec-auto*(M, T, leastSort(M, T), N) .
+  op ec-auto* : Module Term Sort Nat -> QidList .
+  eq ec-auto*(M, T, S, N) =
+       ec-report(M, eqcheck(M, M, T, ec-trans(getOps(M), S),
+                    ec-obs(getOps(M), getEqs(M), T, S, ec-consts(M, getOps(M), S)),
+                    ec-consts(M, getOps(M), S), N, 6, 4000)) .
+
+  op ec-hasSort : TypeList Sort -> Bool .
+  eq ec-hasSort(TYL TY TYL', TY) = true .
+  eq ec-hasSort(TYL, TY) = false [owise] .
+  var TYL' : TypeList .
+
+  *** pattern F(args), with S:Sys in the positions of the system sort
+  op ec-pattern : Qid TypeList Sort -> Term .
+  eq ec-pattern(Q, TYL, S) = Q[ec-patArgs(TYL, S, 1)] .
+  op ec-patArgs : TypeList Sort Nat -> TermList .
+  eq ec-patArgs(nil, S, N) = empty .
+  eq ec-patArgs(TY TYL, S, N) =
+       (if TY == S then ec-svOf(S) else qid("V" + string(N, 10) + ":" + string(TY)) fi, ec-patArgs(TYL, S, s N)) .
+
+  op ec-trans : OpDeclSet Sort -> TermList .
+  eq ec-trans((op Q : TY TYL -> S [AS] .) ODS, S) =
+       if ec-hasSort(TY TYL, S) then (ec-pattern(Q, TY TYL, S), ec-trans(ODS, S)) else ec-trans(ODS, S) fi .
+  eq ec-trans(ODS, S) = empty [owise] .
+
+  op ec-obs : OpDeclSet EquationSet Term Sort TermList -> TermList .
+  ceq ec-obs((op Q : TY TYL -> TY' [AS] .) ODS, EQS, T, S, EX) =
+       (ec-obsInsts(ec-pattern(Q, TY TYL, S), ec-vars(ec-pattern(Q, TY TYL, S)), S, EX), ec-obs(ODS, EQS, T, S, EX))
+   if TY' =/= S /\ ec-hasSort(TY TYL, S) /\ ec-initEq(EQS, Q, T) .
+  eq ec-obs(ODS, EQS, T, S, EX) = empty [owise] .
+  var TY' : Type .
+
+  op ec-initEq : EquationSet Qid Term -> Bool .
+  eq ec-initEq((eq Q[TL, T, TL'] = R [AS] .) EQS, Q, T) = true .
+  eq ec-initEq((ceq Q[TL, T, TL'] = R if CD [AS] .) EQS, Q, T) = true .
+  eq ec-initEq(EQS, Q, T) = false [owise] .
+
+  *** the arguments other than the state take every constant of their sort
+  op ec-obsInsts : Term QidList Sort TermList -> TermList .
+  op ec-obsInsts* : Term Variable QidList Sort TermList TermList -> TermList .
+  eq ec-obsInsts(T, nil, S, EX) = T .
+  eq ec-obsInsts(T, V QL, S, EX) =
+       if getType(V) == S then ec-obsInsts(T, QL, S, EX)
+       else ec-obsInsts*(T, V, QL, S, EX, EX) fi .
+  eq ec-obsInsts*(T, V, QL, S, empty, EX) = empty .
+  eq ec-obsInsts*(T, V, QL, S, (D, DOM), EX) =
+       (if getType(D) == getType(V) then ec-obsInsts(ec-inst1(T, (V <- D)), QL, S, EX) else empty fi,
+        ec-obsInsts*(T, V, QL, S, DOM, EX)) .
+
+  *** user constants: the constants whose sort is not the system sort, Bool or a builtin one
+  op ec-consts : Module OpDeclSet Sort -> TermList .
+  eq ec-consts(M, (op Q : nil -> TY [AS] .) ODS, S) =
+       if TY == S or TY == 'Bool then ec-consts(M, ODS, S)
+       else (qid(string(Q) + "." + string(TY)), ec-consts(M, ODS, S)) fi .
+  eq ec-consts(M, ODS, S) = empty [owise] .
+
+  *** --------------------------------------------------------------- printing
+  op ec-show : Module EcResults -> QidList .
+  eq ec-show(M, nil) = nil .
+  op ec-report : Module EcResults -> QidList .
+  eq ec-report(M, nil) = '\n 'no 'suspicious 'equations .
+  eq ec-report(M, RS) =
+       ec-show(M, RS) '\n 'Summary: qid(string(ec-nFalse(RS), 10)) 'false 'out 'of
+       qid(string(ec-size(RS), 10)) 'suspicious 'equations '. [owise] .
+  op ec-nFalse : EcResults -> Nat .
+  eq ec-nFalse(nil) = 0 .
+  eq ec-nFalse(ec-cex(E, ST, SB, T, T') RS) = s ec-nFalse(RS) .
+  eq ec-nFalse(ec-noCex(E, N) RS) = ec-nFalse(RS) .
+  op ec-size : EcResults -> Nat .
+  eq ec-size(nil) = 0 .
+  eq ec-size(RR RS) = s ec-size(RS) .
+  var RR : EcResult .
+  eq ec-show(M, ec-noCex(E, N) RS) =
+       '\n 'ok: ec-lhsOf(M, E) '\n '`( 'no 'counterexample 'in qid(string(N, 10)) 'states '`) ec-show(M, RS) .
+  eq ec-show(M, ec-cex(E, ST, SB, T, T') RS) =
+       '\n 'FALSE: ec-lhsOf(M, E) '\n 'lhs '-> metaPrettyPrint(M, T, mixfix number rat) '; 'rhs '-> metaPrettyPrint(M, T', mixfix number rat)
+       '\n 'with ec-showSB(M, SB) '\n 'trace metaPrettyPrint(M, ec-traceOf(ST), mixfix number rat) ec-show(M, RS) .
+  var RS : EcResults .
+  op ec-lhsOf : Module Equation -> QidList .
+  eq ec-lhsOf(M, eq L = R [AS] .) = metaPrettyPrint(M, L, mixfix number rat) .
+  eq ec-lhsOf(M, ceq L = R if CD [AS] .) = metaPrettyPrint(M, L, mixfix number rat) .
+  op ec-showSB : Module Substitution -> QidList .
+  eq ec-showSB(M, none) = nil .
+  eq ec-showSB(M, (V <- T ; SB)) = V '= metaPrettyPrint(M, T, mixfix number rat) '`, ec-showSB(M, SB) .
+endfm
