@@ -339,6 +339,7 @@ endfm
  This module defines auxiliary functions for parsing modules.
 )
 fmod PARSING-MODULE-AUXILIARY is
+  pr SIG-ONLY .
   pr MAP{Qid, ParameterDeclList} * (sort Map{Qid, ParameterDeclList} to ParameterMap) .
   pr AUX-MODULE-OPS .
   pr PARSING-SORTS .
@@ -597,9 +598,9 @@ fmod PARSING-MODULE-AUXILIARY is
  eq downAttribute(M, 'l-assoc.@CafeAttr@) = gather('E 'e) .
  eq downAttribute(M, 'r-assoc.@CafeAttr@) = gather('e 'E) .
  ceq downAttribute(M, 'id:_['CafeBubble[T]]) = id(T')
-  if T' := getTerm(metaParse(M, downQidList(T), anyType)) .
+  if T' := getTerm(metaParse(sigOnly(M), downQidList(T), anyType)) .
  ceq downAttribute(M, 'idr:_['CafeBubble[T]]) = right-id(T')
-  if T' := getTerm(metaParse(M, downQidList(T), anyType)) .
+  if T' := getTerm(metaParse(sigOnly(M), downQidList(T), anyType)) .
  ceq downAttribute(M, 'prec:_['CafeToken[T]]) = prec(N)
   if Q := downQid(T) /\
      N := rat(string(Q), 10) .
@@ -713,6 +714,7 @@ fmod ATTRIBUTE-UPDATING is
 endfm
 
 fmod OPEN-CLOSE-AUX is
+  pr SIG-ONLY .
  pr PARSING-MODULE-AUXILIARY .
 
  var  VS : VariableSet .
@@ -729,7 +731,7 @@ fmod OPEN-CLOSE-AUX is
 
  op parseRedTerm : Module Term VariableSet -> TermList .
  ceq parseRedTerm(M, 'red_.['CafeBubble[T]], VS) = T'
-  if T' := getTerm(metaParse(M, VS, downQidList(T), anyType)) .
+  if T' := getTerm(metaParse(sigOnly(M), VS, downQidList(T), anyType)) .
  eq parseRedTerm(M, T, VS) = empty [owise] .
 endfm
 
@@ -776,6 +778,7 @@ mod TASKS is
 endm
 
 fmod PRINT-TPS is
+  pr SIG-ONLY .
  pr META-LEVEL .
  pr TRIAL-PAIR .
  pr LEXICAL .
@@ -805,16 +808,16 @@ fmod PRINT-TPS is
  op $printTPS : Module TrialPairSet -> String .
  eq $printTPS(M, mtTPS) = "\n" .
  eq $printTPS(M, [T, ctf] TPS) = "\n Case splitting by true-false recommended for "
-                                 + printTokens(metaPrettyPrint(M, T, po)) +
+                                 + printTokens(metaPrettyPrint(sigOnly(M), T, po)) +
                                  $printTPS(M, TPS) .
  eq $printTPS(M, [T, term] TPS) = "\n Case splitting by constructors recommended for "
-                                  + printTokens(metaPrettyPrint(M, T, po)) +
+                                  + printTokens(metaPrettyPrint(sigOnly(M), T, po)) +
                                   $printTPS(M, TPS) .
  eq $printTPS(M, [T, cevs] TPS) = "\n Case splitting for associative sequences (empty + variable sequence) recommended for "
-                                  + printTokens(metaPrettyPrint(M, T, po)) +
+                                  + printTokens(metaPrettyPrint(sigOnly(M), T, po)) +
                                   $printTPS(M, TPS) .
  eq $printTPS(M, [T, cesv] TPS) = "\n Case splitting for associative sequences (empty + sequence variable) recommended for "
-                                  + printTokens(metaPrettyPrint(M, T, po)) +
+                                  + printTokens(metaPrettyPrint(sigOnly(M), T, po)) +
                                   $printTPS(M, TPS) .
 endfm
 

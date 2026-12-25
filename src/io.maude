@@ -216,6 +216,7 @@ mod PARSER-IO is
 endm
 
 mod CIMPA-IO is
+  pr SIG-ONLY .
  pr (MAYBE * (op maybe to noVar)){Variable} .
  pr CIMPA-COMMANDS-PROCESSING .
  pr ADD-PROVEN .
@@ -428,8 +429,8 @@ mod CIMPA-IO is
                            proof: (SP + S'), provenGoals: PROVEN, AtS >
      write(stdout, cafeInMaude, S)
   if V := downQid(T) /\
-     S := "\nInduction set on " + printTokens(metaPrettyPrint(M, V, po)) + "\n\n" /\
-     S' := "\n:ind on (" + printTokens(metaPrettyPrint(M, V, po)) + ")" .
+     S := "\nInduction set on " + printTokens(metaPrettyPrint(sigOnly(M), V, po)) + "\n\n" /\
+     S' := "\n:ind on (" + printTokens(metaPrettyPrint(sigOnly(M), V, po)) + ")" .
 
  crl [ind-var-no-var] :
      < cafeInMaude : CIM | state: executeComm, input: (':ind`on`(_`)['CafeToken[T]], TL), AtS >
@@ -625,7 +626,7 @@ mod CIMPA-IO is
      write(stdout, cafeInMaude, printTokens(QIL))
   if Q := downQid(T) /\
      # M', Q - T'' # := parseTermMacro(PT, Q, T') /\
-     QIL := '\n Q 'defined 'as ':ctf ' '`[ ' metaPrettyPrint(M', T'', po) ' '`] '\n /\
+     QIL := '\n Q 'defined 'as ':ctf ' '`[ ' metaPrettyPrint(sigOnly(M'), T'', po) ' '`] '\n /\
      S := "\n:def " + string(Q) + " = :ctf [ " + printTokenDown(T') + " ]" .
 
  crl [def-ctf2-error] :
@@ -645,7 +646,7 @@ mod CIMPA-IO is
   if Q := downQid(T) /\
      # M', Q - T'' # := parseTermMacro(PT, Q, T') /\
      subsortSingleBinaryOpConstraints(M', T'') /\
-     QIL := '\n Q 'defined 'as ':cvss ' '`[ ' metaPrettyPrint(M', T'', po) ' '`] '\n /\
+     QIL := '\n Q 'defined 'as ':cvss ' '`[ ' metaPrettyPrint(sigOnly(M'), T'', po) ' '`] '\n /\
      S := "\n:def " + string(Q) + " = :cvss [ " + printTokenDown(T') + " ]" .
 
  crl [def-cvss-error-macro] :
@@ -673,7 +674,7 @@ mod CIMPA-IO is
      write(stdout, cafeInMaude, printTokens(QIL))
   if Q := downQid(T) /\
      # M', Q - T'' # := parseTermMacro(PT, Q, T') /\
-     QIL := '\n Q 'defined 'as ':cvvs ' '`[ ' metaPrettyPrint(M', T'', po) ' '`] '\n /\
+     QIL := '\n Q 'defined 'as ':cvvs ' '`[ ' metaPrettyPrint(sigOnly(M'), T'', po) ' '`] '\n /\
      S := "\n:def " + string(Q) + " = :cvvs [ " + printTokenDown(T') + " ]" .
 
  crl [def-cvvs-error] :
@@ -692,7 +693,7 @@ mod CIMPA-IO is
      write(stdout, cafeInMaude, printTokens(QIL))
   if Q := downQid(T) /\
      # M', Q - T'' # := parseTermMacro(PT, Q, T') /\
-     QIL := '\n Q 'defined 'as ':cvsv ' '`[ ' metaPrettyPrint(M', T'', po) ' '`] '\n /\
+     QIL := '\n Q 'defined 'as ':cvsv ' '`[ ' metaPrettyPrint(sigOnly(M'), T'', po) ' '`] '\n /\
      S := "\n:def " + string(Q) + " = :cvsv [ " + printTokenDown(T') + " ]" .
 
  crl [def-cvsv-error] :
@@ -711,7 +712,7 @@ mod CIMPA-IO is
      write(stdout, cafeInMaude, printTokens(QIL))
   if Q := downQid(T) /\
      # M', Q - T'' # := parseTermMacro(PT, Q, T') /\
-     QIL := '\n Q 'defined 'as ':cevss ' '`[ ' metaPrettyPrint(M', T'', po) ' '`] '\n /\
+     QIL := '\n Q 'defined 'as ':cevss ' '`[ ' metaPrettyPrint(sigOnly(M'), T'', po) ' '`] '\n /\
      S := "\n:def " + string(Q) + " = :cevss [ " + printTokenDown(T') + " ]" .
 
  crl [def-cevss-error] :
@@ -731,7 +732,7 @@ mod CIMPA-IO is
   if Q := downQid(T) /\
      # M', Q - T'' # := parseTermMacro(PT, Q, T') /\
      subsortUnaryBinaryOpConstraints(M', T'') /\
-     QIL := '\n Q 'defined 'as ':cvs ' '`[ ' metaPrettyPrint(M', T'', po) ' '`] '\n /\
+     QIL := '\n Q 'defined 'as ':cvs ' '`[ ' metaPrettyPrint(sigOnly(M'), T'', po) ' '`] '\n /\
      S := "\n:def " + string(Q) + " = :cvs [ " + printTokenDown(T') + " ]" .
 
  crl [def-cvs-error-parse] :
@@ -760,7 +761,7 @@ mod CIMPA-IO is
   if Q := downQid(T) /\
      # M', Q - T'' # := parseTermMacro(PT, Q, T') /\
      subsortUnaryBinaryOpConstraints(M', T'') /\
-     QIL := '\n Q 'defined 'as ':csv ' '`[ ' metaPrettyPrint(M', T'', po) ' '`] '\n /\
+     QIL := '\n Q 'defined 'as ':csv ' '`[ ' metaPrettyPrint(sigOnly(M'), T'', po) ' '`] '\n /\
      S := "\n:def " + string(Q) + " = :csv [ " + printTokenDown(T') + " ]" .
 
  crl [def-csvs] :
@@ -772,7 +773,7 @@ mod CIMPA-IO is
   if Q := downQid(T) /\
      # M', Q - T'' # := parseTermMacro(PT, Q, T') /\
      subsortUnaryBinaryOpConstraints(M', T'') /\
-     QIL := '\n Q 'defined 'as ':csvs ' '`[ ' metaPrettyPrint(M', T'', po) ' '`] '\n /\
+     QIL := '\n Q 'defined 'as ':csvs ' '`[ ' metaPrettyPrint(sigOnly(M'), T'', po) ' '`] '\n /\
      S := "\n:def " + string(Q) + " = :csvs [ " + printTokenDown(T') + " ]" .
 
  ***                          ***
@@ -785,7 +786,7 @@ mod CIMPA-IO is
                            provenGoals: (PROVEN eq T' = 'true.Bool [none] .),
                            proof: (SP + S), AtS >
   if QIL := downQidList(T) /\
-     T' := getTerm(metaParse(M, varsFromQidList(QIL), QIL, 'Bool)) /\
+     T' := getTerm(metaParse(sigOnly(M), varsFromQidList(QIL), QIL, 'Bool)) /\
      S := "\n:proven(" + printTokens(QIL) + ")" .
 
  crl [proven-error] :
@@ -796,7 +797,7 @@ mod CIMPA-IO is
   if QIL := downQidList(T) /\
      VS := varsFromQidList(QIL) /\
      not repeatedVarName(VS) /\
-     not (getTerm(metaParse(M, VS, QIL, 'Bool)) :: Term) .
+     not (getTerm(metaParse(sigOnly(M), VS, QIL, 'Bool)) :: Term) .
 
  crl [proven-repeated-var] :
      < cafeInMaude : CIM | state: executeComm, input: (':proven`(_`)['bubble[T]], TL),
@@ -828,7 +829,7 @@ mod CIMPA-IO is
      EqS := goalEqS(TL', Q, 0) /\
      [PT', PO] := applyInduction(| M, [nil, 'root, EqS, true, false], mtPT, 1 |, V, nil) /\
      S := "\n:goal{\n" + printTokens(printEqS(M, EqS, ')) + "}" +
-          "\n:ind on (" + string(metaPrettyPrint(M, V, po)) + ")" +
+          "\n:ind on (" + string(metaPrettyPrint(sigOnly(M), V, po)) + ")" +
           "\n:apply(si)" /\
      PT'' := addProvenGoals(PT', PROVEN, V) /\
      TQ' := taskQueueForInductiveCases(PT'', PO, SIS, mtMacros) [print "infer1"] .
@@ -874,7 +875,7 @@ mod CIMPA-IO is
      M := getMod(PT, nil) /\
      V := indRequired(SIS, M, T') /\
      [PT', PO] := applyInduction(PT, V, nil) /\
-     S := "\n:ind on (" + string(metaPrettyPrint(M, V, po)) + ")" +
+     S := "\n:ind on (" + string(metaPrettyPrint(sigOnly(M), V, po)) + ")" +
           "\n:apply(si)" /\
      PT'' := addProvenGoals(PT', PROVEN, V) /\
      TQ' := taskQueueForInductiveCases(PT'', PO, SIS, MACS) [print "infer3"] .
