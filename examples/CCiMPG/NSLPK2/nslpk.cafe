@@ -339,14 +339,17 @@ mod! NETWORK {
 
   ceq m1(creator(M), creator(M), P, enc1(P,N:Nonce,creator(M))) \in NW = true
       if M \in NW and m1?(M) and receiver(M) = P and
-      N:Nonce = nonce(cipher1(M)) .
+      N:Nonce = nonce(cipher1(M)) and
+      sender(M) = creator(M) and key(cipher1(M)) = P and principal(cipher1(M)) = creator(M) .
   ceq m2(creator(M), P, Q, enc2(Q,N1:Nonce,N2:Nonce,P)) \in NW = true
       if M \in NW and m2?(M) and sender(M) = P and receiver(M) = Q and
-      N1:Nonce = nonce1(cipher2(M)) and N2:Nonce = nonce2(cipher2(M)) .
+      N1:Nonce = nonce1(cipher2(M)) and N2:Nonce = nonce2(cipher2(M)) and
+      key(cipher2(M)) = Q and principal(cipher2(M)) = P .
 
   ceq enc2(P,N1:Nonce,nonce2(cipher2(M)),Q) \in cenc2(NW) = true
       if m2?(M) and sender(M) = Q and receiver(M) = P and
-    N1:Nonce = nonce1(cipher2(M)) and cipher2(M) \in cenc2(NW) .
+    N1:Nonce = nonce1(cipher2(M)) and cipher2(M) \in cenc2(NW) and
+    key(cipher2(M)) = P and principal(cipher2(M)) = Q .
 
 }
 
