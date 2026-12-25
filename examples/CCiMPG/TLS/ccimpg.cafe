@@ -1,0 +1,76 @@
+load ../examples/CCiMPG/TLS/tls.cafe .
+load ../examples/CCiMPG/TLS/proof_score/inv12.cafe .
+
+:proven(inv7(P:Protocol, P1:Prin, P2:Prin, R:Rand, R0:Rand, L:ListOfChoices, C:Choice, SI:Sid, SE:Secret))
+:proven(inv10(P:Protocol, P1:Prin, P2:Prin, R:Rand, C:Choice, S:Sid))
+
+:infer-proof tls .
+
+eof
+
+:proven(inv10(P:Protocol, P1:Prin, P2:Prin, R:Rand, C:Choice, S:Sid))
+
+
+:infer-proof tls .
+
+eof
+
+load ../examples/CCiMPG/TLS/tls.cafe .
+load ../examples/CCiMPG/TLS/proof_score/inv12.cafe .
+
+eof
+
+set-cores 4 .
+
+set-output ../examples/CCiMPG/TLS/generated_proofs/inv17.cafe .
+
+:proven(inv3(P:Protocol, P1:Prin, P2:Prin, P3:Prin, R:Rand, R0:Rand, L:ListOfChoices, C:Choice, S:Sid, S:Secret))
+:proven(inv12(P:Protocol, P1:Prin, P2:Prin, P3:Prin, R:Rand, R0:Rand, L:ListOfChoices, C:Choice, S:Sid, S:Secret))
+:proven(inv13(P:Protocol, P1:Prin, P2:Prin, P3:Prin, R:Rand, R0:Rand, L:ListOfChoices, C:Choice, S:Sid, S:Secret, P:PubKey))
+
+:infer-proof tls .
+
+:save-proof .
+
+eof
+load ../examples/CCiMPG/TLS/ccimpg.cafe .
+load ../examples/CCiMPG/TLS/generated_proofs/inv17.cafe .
+
+
+
+
+
+eof
+load ../examples/CCiMPG/TLS/tls.cafe .
+load ../examples/CCiMPG/TLS/proof_score/inv12.cafe .
+
+set-cores 4 .
+
+set-output ../examples/CCiMPG/TLS/generated_proofs/inv12.cafe .
+
+:proven(inv7(P:Protocol, P1:Prin, P2:Prin, R:Rand, R0:Rand, L:ListOfChoices, C:Choice, S:Sid, S:Secret))
+:proven(inv10(P:Protocol, P1:Prin, P2:Prin, R:Rand, C:Choice, S:Sid))
+
+:infer-proof tls .
+
+:save-proof .
+
+eof
+load ../examples/CCiMPG/TLS/ccimpg.cafe .
+load ../examples/CCiMPG/TLS/generated_proofs/inv12.cafe .
+
+
+
+
+
+-- :proven(inv3(P:Protocol, P1:Prin, P2:Prin, P3:Prin, R:Rand, R0:Rand, L:ListOfChoices, C:Choice, S:Sid, S:Secret))
+-- :proven(inv12(P:Protocol, P1:Prin, P2:Prin, P3:Prin, R:Rand, R0:Rand, L:ListOfChoices, C:Choice, S:Sid, S:Secret))
+-- :proven(inv13(P:Protocol, P1:Prin, P2:Prin, P3:Prin, R:Rand, R0:Rand, L:ListOfChoices, C:Choice, S:Sid, S:Secret, P:PubKey))
+-- :proven(inv5(P:Protocol, P1:Prin, P2:Prin, P3:Prin, R:Rand, R0:Rand, C:Choice, S:Sid, S:Secret))
+-- :proven(inv16(P:Protocol, P1:Prin, P2:Prin, P3:Prin, R:Rand, R0:Rand, C:Choice, S:Sid, S:Secret))
+-- :proven(inv2(P:Protocol, E:EncPms))
+-- :proven(inv9(P:Protocol, P:Prin, P1:PubKey))
+-- :proven(inv15(P:Protocol, P1:Prin, P2:Prin, R:Rand, C:Choice, S:Sid))
+-- :proven(inv14(P:Protocol, P1:Prin, P2:Prin, R:Rand, R1:Rand, C:Choice, S:Sid, S:Secret))
+-- :proven(inv7(P:Protocol, P1:Prin, P2:Prin, R:Rand, R0:Rand, L:ListOfChoices, C:Choice, S:Sid, S:Secret))
+-- :proven(inv10(P:Protocol, P1:Prin, P2:Prin, R:Rand, C:Choice, S:Sid))
