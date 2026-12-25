@@ -155,7 +155,8 @@ mod PARSER-IO is
  eq umod = module('TRUTH-VALUE) module('BOOL-OPS) module('TRUTH) module('BOOL)
            module('EXT-BOOL) module('NAT) module('INT) module('RAT) module('FLOAT)
            module('STRING) module('CONVERSION) module('QID) module('TRIV)
-           view('Qid) module('3TUPLE) module('EQL) .
+           view('Qid) module('3TUPLE) module('EQL) module('RWL)
+           module('LTL) module('LTL-SIMPLIFIER) module('SATISFACTION) module('MODEL-CHECKER) .
 
  ***                               ***
  *** Initial value for attributes. ***
@@ -261,6 +262,7 @@ mod CIMPA-IO is
  var  Ty : Type .
  var  B : Bool .
  var  G : Goal .
+ var  BTL : Nat .
 
  ***        ***
  *** States ***
@@ -1004,10 +1006,10 @@ mod CIMPA-IO is
  ***          GENERATE          ***
  ***                            ***
  crl [generate-proof] :
-     < cafeInMaude : CIM | state: executeComm, input: (':infer-proof_.['token[T]], TL),
+     < cafeInMaude : CIM | state: executeComm, backtrackLevels: BTL, input: (':infer-proof_.['token[T]], TL),
                            po: finished, ptree: PT, scoreinfo: SIM, tasks: TQ,
                            proof: SP, current: M, indVar: MV, provenGoals: PROVEN, AtS >
-  => < cafeInMaude : CIM | state: computing, input: TL, po: nil, ptree: PT'', scoreinfo: SIM,
+  => < cafeInMaude : CIM | state: computing, backtrackLevels: BTL, input: TL, po: nil, ptree: PT'', scoreinfo: SIM,
                            tasks: TQ', proof: (SP + S), current: M, indVar: V, provenGoals: PROVEN, AtS >
   if Q := downQid(T) /\
      SIS $ M1, M2, (TL1, T1, TL2)$ := SIM[Q] /\
@@ -1019,7 +1021,7 @@ mod CIMPA-IO is
           "\n:ind on (" + string(metaPrettyPrint(sigOnly(M), V, po)) + ")" +
           "\n:apply(si)" /\
      PT'' := addProvenGoals(PT', PROVEN, V) /\
-     TQ' := taskQueueForInductiveCases(PT'', PO, SIS, mtMacros) [print "infer1"] .
+     TQ' := taskQueueForInductiveCases(PT'', PO, SIS, mtMacros, BTL) [print "infer1"] .
 
      var TT TT' TT'' : Term .
      var Q'' : Qid .
@@ -1050,10 +1052,10 @@ mod CIMPA-IO is
      S := "\n:goal{\n" + printTokens(printEqS(M, EqS, ')) + "}" [print "infer2"] .
 
  crl [infer-proof-with-goal] :
-     < cafeInMaude : CIM | state: executeComm, input: (':infer-proof_.['token[T]], TL),
+     < cafeInMaude : CIM | state: executeComm, backtrackLevels: BTL, input: (':infer-proof_.['token[T]], TL),
                            po: nil, ptree: PT, scoreinfo: SIM, macros: MACS, tasks: TQ,
                            indVar: MV, proof: SP, provenGoals: PROVEN, AtS >
-  => < cafeInMaude : CIM | state: computing, input: TL, po: finished, ptree: mtPT, scoreinfo: SIM,
+  => < cafeInMaude : CIM | state: computing, backtrackLevels: BTL, input: TL, po: finished, ptree: mtPT, scoreinfo: SIM,
                            macros: MACS, tasks: TQ', indVar: V, proof: (SP + S),
                            provenGoals: PROVEN, AtS >
   if Q := downQid(T) /\
@@ -1065,15 +1067,15 @@ mod CIMPA-IO is
      S := "\n:ind on (" + string(metaPrettyPrint(sigOnly(M), V, po)) + ")" +
           "\n:apply(si)" /\
      PT'' := addProvenGoals(PT', PROVEN, V) /\
-     TQ' := taskQueueForInductiveCases(PT'', PO, SIS, MACS) [print "infer3"] .
+     TQ' := taskQueueForInductiveCases(PT'', PO, SIS, MACS, BTL) [print "infer3"] .
 
  *** The goal does not require induction: the goals previously proven are added as lemmas
  *** and the proof is developed from the root, starting with the theorem of constants.
  crl [infer-proof-without-induction] :
-     < cafeInMaude : CIM | state: executeComm, input: (':infer-proof_.['token[T]], TL),
+     < cafeInMaude : CIM | state: executeComm, backtrackLevels: BTL, input: (':infer-proof_.['token[T]], TL),
                            po: nil, ptree: PT, scoreinfo: SIM, macros: MACS, tasks: TQ,
                            provenGoals: PROVEN, AtS >
-  => < cafeInMaude : CIM | state: computing, input: TL, po: finished, ptree: mtPT, scoreinfo: SIM,
+  => < cafeInMaude : CIM | state: computing, backtrackLevels: BTL, input: TL, po: finished, ptree: mtPT, scoreinfo: SIM,
                            macros: MACS, tasks: TQ', provenGoals: PROVEN, AtS >
   if Q := downQid(T) /\
      SIS := SIM[Q] /\
@@ -1081,13 +1083,13 @@ mod CIMPA-IO is
      M := getMod(PT, nil) /\
      indRequired(SIS, M, T') == empty /\
      PT' := addProvenGoalsNoInd(PT, PROVEN) /\
-     TQ' := taskQueueForInductiveCases(PT', nil, SIS, MACS) .
+     TQ' := taskQueueForInductiveCases(PT', nil, SIS, MACS, BTL) .
 
  *** Currently not fully supported by Maude due to blocking I/O
  crl [infer-proof] :
-     < cafeInMaude : CIM | state: executeComm, input: (':infer-proof_.['token[T]], TL), proof: SP,
+     < cafeInMaude : CIM | state: executeComm, backtrackLevels: BTL, input: (':infer-proof_.['token[T]], TL), proof: SP,
                            po: NL y PO, ptree: PT, scoreinfo: SIM, macros: MACS, tasks: TQ, AtS >
-  => < cafeInMaude : CIM | state: computing, input: TL, proof: (SP + S), po: PO, ptree: PT,
+  => < cafeInMaude : CIM | state: computing, backtrackLevels: BTL, input: TL, proof: (SP + S), po: PO, ptree: PT,
                            scoreinfo: SIM, macros: MACS, tasks: TQ [NL, 'OPEN-CLOSE-PARSER, T'], AtS >
   if NL =/= nil /\
      Q := downQid(T) /\
@@ -1097,7 +1099,7 @@ mod CIMPA-IO is
      MNL := upTerm(NL) /\
      MSIS := upTerm(SIS') /\
      MMACS := upTerm(MACS) /\
-     T' := 'developProof[MPT, MNL, MSIS, MMACS] /\
+     T' := 'developProof[MPT, MNL, MSIS, MMACS, upTerm(BTL)] /\
      S := "\npostpone ." .
 
  ***                        ***

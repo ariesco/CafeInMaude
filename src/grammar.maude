@@ -48,7 +48,10 @@ fmod CafeBUBBLES is
                                             var vars op ops copen cview :goal :ind set-cores
                                             :apply :imp :def :id :proof :infer :show :desc
                                             set-output :save-proof :infer-proof :generate-proof
-                                            :sel :proven :help set-backtrack-bound :undo))] .
+                                            :sel :proven :help set-backtrack-bound :undo
+                                            pred preds bop bops cq beq bceq bcq trns ctrns
+                                            btrans bctrans btrns bctrns idem idempotent
+                                            associative commutative))] .
 
   op CafeToken : Qid -> @CafeToken@ [special (id-hook Bubble (1 1)
                             op-hook qidSymbol (<Qids> : ~> Qid)
@@ -290,7 +293,7 @@ Hidden sorts, which receive a token and create a \verb"@HiddenSortDecl@":
 %)
 
   *** cafe module expressions !!!!
-  *** op _+_ : @CafeModExp@ @CafeModExp@ -> @CafeModExp@ [ctor assoc prec 42] .
+  op _+_ : @CafeModExp@ @CafeModExp@ -> @CafeModExp@ [assoc prec 42] .
   op _`(_`) : @CafeModExp@ @CafeViewIdList@ -> @CafeModExp@ [ctor prec 40] .
   op _*`{_`} : @CafeModExp@ @CafeViewDeclList@ -> @CafeModExp@ [ctor prec 43] .
 
@@ -493,9 +496,12 @@ declared or not:
 \begin{verbatim}
 %)
 
-  op pred_:_`{_`}. : @CafeToken@ @CafeTypeList@ @CafeAttrList@
+  op pred_:_`{_`}. : @NeCafeTokenList@ @CafeTypeList@ @CafeAttrList@
                      -> @CafeOpDecl@ [ctor] .
-  op pred_:_. : @CafeToken@ @CafeTypeList@ -> @CafeOpDecl@ [ctor] .
+  op pred_:_. : @NeCafeTokenList@ @CafeTypeList@ -> @CafeOpDecl@ [ctor] .
+  op preds_:_`{_`}. : @NeCafeTokenList@ @CafeTypeList@ @CafeAttrList@
+                      -> @CafeOpDecl@ [ctor] .
+  op preds_:_. : @NeCafeTokenList@ @CafeTypeList@ -> @CafeOpDecl@ [ctor] .
 
 ***(%
 \end{verbatim}
@@ -532,8 +538,9 @@ declared or not:
   op exec_. : @CafeBubble@ -> @ExecutionDecl@ [ctor] .
 
   *** Requires and provides
-  op require_ : @NeCafeTokenList@ -> @ReqProvDecl@ [ctor] .
-  op provide_ : @NeCafeTokenList@ -> @ReqProvDecl@ [ctor] .
+  op require_. : @Token@ -> @ReqProvDecl@ [ctor] .
+  op require__. : @Token@ @Token@ -> @ReqProvDecl@ [ctor] .
+  op provide_. : @Token@ -> @ReqProvDecl@ [ctor] .
 
   *** Commands for induction
   op :goal{_} : @CafeLDeclList@ -> @CafeInductiveComm@ [ctor] .

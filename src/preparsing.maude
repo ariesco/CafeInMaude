@@ -6,13 +6,15 @@
 fmod PREPARSING is
  pr QID-LIST .
  pr EXT-BOOL .
+ pr INT .
  pr LEXICAL .
 
 
  vars QIL QIL' QIL'' QIL1 QIL2 QIL3 ACC ACC' : QidList .
  vars S S' S'' : String .
- vars Q Q' : Qid .
+ vars Q Q' Q'' : Qid .
  var  N : Nat .
+ var  I : Int .
 
  sort NormRes .
  op <<<_,_>>> : QidList QidList -> NormRes [ctor] .
@@ -22,7 +24,7 @@ fmod PREPARSING is
  )
  op normalizeCafeOBJ : QidList -> QidList .
  ceq normalizeCafeOBJ(QIL Q Q' QIL') = normalizeCafeOBJ(QIL Q '. Q' QIL')
-  if Q =/= '. /\ Q =/= '`, /\ Q =/= '`] /\ Q =/= '* /\ Q =/= '`) /\ Q =/= 'proof /\
+  if Q =/= '. /\ Q =/= '`, /\ Q =/= '`] /\ Q =/= '* /\ Q =/= '`) /\ Q =/= 'proof /\ Q =/= '`{ /\
     (Q' == 'eq or-else Q' == 'ceq or-else Q' == 'cq or-else
      Q' == 'op or-else Q' == 'ops or-else Q' == 'bop or-else
      Q' == 'bops or-else Q' == 'var or-else
@@ -170,18 +172,28 @@ fmod PREPARSING is
   if QIL' := prepareModule(QIL, nil, nil) [owise] .
 
  op prepareModule : QidList QidList QidList -> QidList .
+ *** The module expression of an open (e.g. NSPK + INV) has no period.
+ op noDot : QidList -> Bool .
+ eq noDot(QIL '. QIL') = false .
+ eq noDot(QIL) = QIL =/= nil [owise] .
+ var OME : QidList .
  eq prepareModule(nil, ACC, ACC') = ACC' $prepareModule(ACC) .
  ceq prepareModule(Q QIL', ACC, ACC') = prepareModule(QIL', Q, ACC' prepareModule(ACC))
   if (Q == 'mod!) or-else (Q == 'module!) or-else (Q == 'mod*) or-else (Q == 'mod) or-else (Q == 'module*) or-else
-     (Q == 'module) or-else (Q == 'view) or-else (Q == 'make) or-else (Q == ':goal) or-else (Q == 'load) or-else
+     (Q == 'module) or-else (Q == 'view) or-else (Q == 'make) or-else (Q == ':goal) or-else (Q == 'load) or-else (Q == 'require) or-else (Q == 'provide) or-else
      (Q == 'set-cores) or-else (Q == ':ind) or-else (Q == ':apply) or-else (Q == ':imp) or-else (Q == ':def) or-else
      (Q == ':id) or-else (Q == ':infer) or-else (Q == ':proof) or-else (Q == ':show) or-else (Q == ':desc) or-else
      (Q == ':infer-proof) or-else (Q == ':generate-proof) .
- eq prepareModule('`} 'open Q '. QIL', ACC, ACC') = prepareOC(QIL', 'open Q '. , ACC' prepareModule(ACC '`})) .
- eq prepareModule('`) 'open Q '. QIL', ACC, ACC') = prepareOC(QIL', 'open Q '. , ACC' prepareModule(ACC '`))) .
- eq prepareModule('`] 'open Q '. QIL', ACC, ACC') = prepareOC(QIL', 'open Q '. , ACC' prepareModule(ACC '`])) .
- eq prepareModule('close 'open Q '. QIL', ACC, ACC') = prepareOC(QIL', 'open Q '. , ACC' prepareModule(ACC 'close)) .
- eq prepareModule(QIL '. 'open Q '. QIL', ACC, ACC') = prepareOC(QIL', 'open Q '. , ACC' prepareModule(ACC QIL '.)) .
+ ceq prepareModule('`} 'open OME '. QIL', ACC, ACC') = prepareOC(QIL', 'open OME '. , ACC' prepareModule(ACC '`}))
+  if noDot(OME) .
+ ceq prepareModule('`) 'open OME '. QIL', ACC, ACC') = prepareOC(QIL', 'open OME '. , ACC' prepareModule(ACC '`)))
+  if noDot(OME) .
+ ceq prepareModule('`] 'open OME '. QIL', ACC, ACC') = prepareOC(QIL', 'open OME '. , ACC' prepareModule(ACC '`]))
+  if noDot(OME) .
+ ceq prepareModule('close 'open OME '. QIL', ACC, ACC') = prepareOC(QIL', 'open OME '. , ACC' prepareModule(ACC 'close))
+  if noDot(OME) .
+ ceq prepareModule(QIL '. 'open OME '. QIL', ACC, ACC') = prepareOC(QIL', 'open OME '. , ACC' prepareModule(ACC QIL '.))
+  if noDot(OME) .
  eq prepareModule(Q QIL, ACC, ACC') = prepareModule(QIL, ACC Q, ACC') [owise] .
 
  ***(
@@ -192,7 +204,7 @@ fmod PREPARSING is
  eq prepareOC('close 'open QIL', ACC, ACC') = prepareOC(QIL', 'open, ACC' prepareModule(ACC 'close)) .
  ceq prepareOC('close Q QIL', ACC, ACC') = prepareModule(QIL', Q, ACC' prepareModule(ACC 'close))
   if (Q == 'mod!) or-else (Q == 'module!) or-else (Q == 'mod*) or-else (Q == 'mod) or-else (Q == 'module*) or-else
-     (Q == 'module) or-else (Q == 'view) or-else (Q == 'make) or-else (Q == ':goal) or-else (Q == 'load) or-else
+     (Q == 'module) or-else (Q == 'view) or-else (Q == 'make) or-else (Q == ':goal) or-else (Q == 'load) or-else (Q == 'require) or-else (Q == 'provide) or-else
      (Q == 'set-cores) or-else (Q == ':ind) or-else (Q == ':apply) or-else (Q == ':imp) or-else (Q == ':def) or-else
      (Q == ':id) or-else (Q == ':infer) or-else (Q == ':proof) or-else (Q == ':show) or-else (Q == ':desc) or-else
      (Q == ':infer-proof) or-else (Q == ':generate-proof) or-else (Q == 'set-backtrack-bound) .
@@ -206,7 +218,134 @@ fmod PREPARSING is
  op transformText : String -> String .
  ceq transformText(S) = S''
   if S' := removeAfterEOF(S) /\
-     S'' := printTokens(prepareModule(tokenize(S'))) .
+     S'' := printTokens(fixEqs(prepareModule(reqProvDots(splitSemicolons(tokenize(S')))))) .
+
+ ***(
+  In CafeOBJ, require and provide are not finished by a dot.
+ )
+ *** Accumulator versions, so long files do not exhaust the stack.
+ op reqProvDots : QidList -> QidList .
+ op reqProvDots : QidList QidList -> QidList .
+ eq reqProvDots(QIL) = reqProvDots(QIL, nil) .
+ *** open (ME) . is the same as open ME .
+ ceq reqProvDots('open '`( QIL '`) '. QIL', ACC) = reqProvDots(QIL', ACC 'open QIL '.)
+  if not occurs('., QIL) /\ balanced(QIL, 0) .
+
+ op balanced : QidList Nat -> Bool .
+ eq balanced(nil, N) = N == 0 .
+ eq balanced('`( QIL, N) = balanced(QIL, s N) .
+ eq balanced('`) QIL, s N) = balanced(QIL, N) .
+ eq balanced('`) QIL, 0) = false .
+ eq balanced(Q QIL, N) = balanced(QIL, N) [owise] .
+ eq reqProvDots(nil, ACC) = ACC .
+ *** require FEATURE PATH: the second token is a path if it has an extension or a /
+ ceq reqProvDots(Q Q' Q'' QIL, ACC) = reqProvDots(QIL, ACC Q Q' Q'' '.)
+  if Q == 'require /\ isPath(string(Q'')) .
+ ceq reqProvDots(Q Q' QIL, ACC) = reqProvDots(QIL, ACC Q Q' '.)
+  if (Q == 'require or Q == 'provide) /\ not startsWithDot(QIL) [owise] .
+
+ op isPath : String -> Bool .
+ eq isPath(S) = find(S, "/", 0) :: Nat or-else find(S, ".cafe", 0) :: Nat or-else find(S, ".mod", 0) :: Nat .
+ ceq reqProvDots(Q QIL, ACC) = reqProvDots(QIL, ACC Q)
+  if Q =/= 'require and Q =/= 'provide [owise] .
+ eq reqProvDots('require, ACC) = ACC 'require .
+ eq reqProvDots('provide, ACC) = ACC 'provide .
+
+ op startsWithDot : QidList -> Bool .
+ eq startsWithDot('. QIL) = true .
+ eq startsWithDot(QIL) = false [owise] .
+
+ ***(
+  In CafeOBJ ; separates tokens, as in (V;VS), but Maude keeps V;VS as a single token.
+  Tokens containing _ (operator names such as _;_) and strings are not split.
+ )
+ op splitSemicolons : QidList -> QidList .
+ op splitSemicolons : QidList QidList -> QidList .
+ eq splitSemicolons(QIL) = splitSemicolons(QIL, nil) .
+ eq splitSemicolons(nil, ACC) = ACC .
+ eq splitSemicolons(Q QIL, ACC) = splitSemicolons(QIL, ACC splitSemicolon(string(Q))) .
+
+ op splitSemicolon : String -> QidList .
+ eq splitSemicolon(S) =
+      if S == ";" or-else find(S, ";", 0) == notFound or-else find(S, "_", 0) =/= notFound
+         or-else substr(S, 0, 1) == "\""
+      then qid(S)
+      else splitSemicolon*(S, find(S, ";", 0))
+      fi .
+
+ op splitSemicolon* : String Nat -> QidList .
+ eq splitSemicolon*(S, N) =
+      (if N == 0 then nil else qid(substr(S, 0, N)) fi)
+      '; 
+      (if s(N) == length(S) then nil else splitSemicolon(substr(S, s(N), length(S))) fi) .
+
+ ***(
+  In CafeOBJ the sides of an equation can contain =, as in
+    eq X \in m(Y) NW = if X = Y then true else X \in NW fi .
+  Then the equation has several parses, one for each =. This function
+  splits each such equation at the first = whose left-hand side has as many
+  if as fi, and encloses its right-hand side (without the attributes) in
+  parentheses, so the equation has a single parse.
+ )
+ op fixEqs : QidList -> QidList .
+ op fixEqs : QidList QidList -> QidList .
+ eq fixEqs(QIL) = fixEqs(QIL, nil) .
+ eq fixEqs(nil, ACC) = ACC .
+ ceq fixEqs(Q QIL, ACC) = fixEqs(QIL', ACC Q fixEq(QIL1) '.)
+  if Q == 'eq or Q == 'beq /\
+     QIL1 '. QIL' := QIL /\
+     topDots(QIL1) == 0 .
+ eq fixEqs(Q QIL, ACC) = fixEqs(QIL, ACC Q) [owise] .
+
+ *** Number of periods outside parentheses.
+ op topDots : QidList -> Nat .
+ op topDots : QidList Int Nat -> Nat .
+ eq topDots(QIL) = topDots(QIL, 0, 0) .
+ eq topDots(nil, I, N) = N .
+ eq topDots('`( QIL, I, N) = topDots(QIL, I + 1, N) .
+ eq topDots('`) QIL, I, N) = topDots(QIL, I - 1, N) .
+ eq topDots('. QIL, 0, N) = topDots(QIL, 0, N + 1) .
+ eq topDots(Q QIL, I, N) = topDots(QIL, I, N) [owise] .
+
+ *** Number of = outside parentheses.
+ op topEqs : QidList -> Nat .
+ op topEqs : QidList Int Nat -> Nat .
+ eq topEqs(QIL) = topEqs(QIL, 0, 0) .
+ eq topEqs(nil, I, N) = N .
+ eq topEqs('`( QIL, I, N) = topEqs(QIL, I + 1, N) .
+ eq topEqs('`) QIL, I, N) = topEqs(QIL, I - 1, N) .
+ eq topEqs('= QIL, 0, N) = topEqs(QIL, 0, N + 1) .
+ eq topEqs(Q QIL, I, N) = topEqs(QIL, I, N) [owise] .
+
+ op fixEq : QidList -> QidList .
+ ceq fixEq(QIL) = QIL1 '= '`( QIL2 '`) QIL3
+  if topEqs(QIL) > 1 /\
+     QIL1 '= QIL' := QIL /\
+     topEqs(QIL1) == 0 /\
+     balancedIf(QIL1) /\
+     < QIL2, QIL3 > := splitAttrs(QIL') .
+ eq fixEq(QIL) = QIL [owise] .
+
+ op balancedIf : QidList -> Bool .
+ op ifs : QidList Int -> Int .
+ eq balancedIf(QIL) = ifs(QIL, 0) == 0 .
+ eq ifs(nil, I) = I .
+ eq ifs('if QIL, I) = ifs(QIL, I + 1) .
+ eq ifs('fi QIL, I) = ifs(QIL, I - 1) .
+ eq ifs(Q QIL, I) = ifs(QIL, I) [owise] .
+
+ *** Separates the attributes at the end of an equation, as in {metadata "..."}.
+ sort QidListPair .
+ op <_,_> : QidList QidList -> QidListPair [ctor] .
+ op splitAttrs : QidList -> QidListPair .
+ ceq splitAttrs(QIL '`{ Q QIL' '`}) = < QIL, '`{ Q QIL' '`} >
+  if Q == 'metadata or Q == 'nonexec or Q == 'owise or Q == 'label /\
+     not occurs('`{, QIL') .
+ eq splitAttrs(QIL) = < QIL, nil > [owise] .
+
+ op occurs : Qid QidList -> Bool .
+ eq occurs(Q, QIL Q QIL') = true .
+ eq occurs(Q, QIL) = false [owise] .
 
  ***(
   This function removes all the elements after an end-of-file.

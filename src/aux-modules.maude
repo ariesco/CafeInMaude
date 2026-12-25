@@ -256,14 +256,33 @@ fmod AUX-MODULE-OPS is
   if IL' := (IL protecting 'BOOL . protecting 'EQL .) .
  ceq predefinedCafeEqual(mod H is IL sorts SS . SSDS ODS MAS EqS RS endm) =
                          mod H is IL' sorts SS . SSDS ODS MAS EqS RS endm
-  if IL' := (IL protecting 'BOOL . protecting 'EQL . protecting 'RWL .) .
+  if IL' := (IL protecting 'BOOL . protecting 'EQL .) .
  ceq predefinedCafeEqual(fth H is IL sorts SS . SSDS ODS MAS EqS endfth) =
                          fth H is IL' sorts SS . SSDS ODS MAS EqS endfth
   if IL' := (IL protecting 'EQL .) .
  ceq predefinedCafeEqual(th H is IL sorts SS . SSDS ODS MAS EqS RS endth) =
                          th H is IL' sorts SS . SSDS ODS MAS EqS RS endth
-  if IL' := (IL protecting 'EQL . protecting 'RWL .) .
+  if IL' := (IL protecting 'EQL .) .
  eq predefinedCafeEqual(M?) = M? [owise] .
+
+ ***(
+  The module for searches (which imports NAT) is only imported by modules with rules,
+  so it does not interfere with the numbers in other modules.
+ )
+ op addSearchModule : Module -> Module .
+ ceq addSearchModule(mod H is IL sorts SS . SSDS ODS MAS EqS RS endm) =
+                     mod H is IL protecting 'RWL . sorts SS . SSDS ODS MAS EqS RS endm
+  if RS =/= none /\ not declaresSearch(ODS) .
+ ceq addSearchModule(th H is IL sorts SS . SSDS ODS MAS EqS RS endth) =
+                     th H is IL protecting 'RWL . sorts SS . SSDS ODS MAS EqS RS endth
+  if RS =/= none /\ not declaresSearch(ODS) .
+ eq addSearchModule(M) = M [owise] .
+
+ *** Flattened modules already contain the declarations of the search predicates.
+ op declaresSearch : OpDeclSet -> Bool .
+ eq declaresSearch(op '_==>1_ : TyL -> Ty [AS] . ODS) = true .
+ var AS : AttrSet .
+ eq declaresSearch(ODS) = false [owise] .
 endfm
 
 fmod TERMSET is
@@ -487,10 +506,17 @@ fmod PARSING-MODULE-AUXILIARY is
  ***(
   Function that extracts a Qid, standing for a name, from a bubble.
  )
+ *** In CafeOBJ the name can be enclosed in parentheses, as in op (_&_) : ...
  op opNameFromBubble : Term -> Qid .
  ceq opNameFromBubble('neCafeTokenList[T]) = qid(S)
-  if QIL := downQidList(T) /\
+  if '`( QIL '`) := downQidList(T) /\
+     QIL =/= nil /\
      S := qidlist2string(QIL) .
+ ceq opNameFromBubble('neCafeTokenList[T]) = qid(S)
+  if QIL := downQidList(T) /\
+     S := qidlist2string(QIL) [owise] .
+ eq opNameFromBubble('CafeBubble[T]) = opNameFromBubble('neCafeTokenList[T]) .
+ eq opNameFromBubble('CafeToken[T]) = opNameFromBubble('neCafeTokenList[T]) .
 
  ***(
   Function that transforms a QidList into a String.

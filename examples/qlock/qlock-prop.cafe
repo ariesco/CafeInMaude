@@ -240,8 +240,10 @@ mod! PNAT-a {pr(PNAT)
 mod! STATEfuns-a {pr(STATEfuns + PNAT-a)
 -- the depth of the first appearence of an aid in a queue
 op #daq : Qu Aid -> PNat .
+-- Adrian: owise, so that the equation for #daq in factTbu.cafe is tried first,
+-- as CafeOBJ does; both give different results when A2 is not in the queue
 eq #daq(A1:Aid & Q:Qu,A2:Aid) =
-   if (A1 = A2) then 0 else s(#daq(Q,A2)) fi .
+   if (A1 = A2) then 0 else s(#daq(Q,A2)) fi {owise} .
 
 -- counter count of cs
 op #ccs : State -> PNat .

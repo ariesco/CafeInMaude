@@ -162,7 +162,6 @@ eq[p5]: cj(p5,((qu: Q1)(pc[P1]: L1) S1)) =
 mod* PREDtbC {
 -- values and their sequences
 [Val < ValSq]
-op _,_ : ValSq ValSq -> ValSq {assoc} .
 -- predicate to be checed
 pred v : ValSq .
 }
@@ -174,6 +173,9 @@ mod! GENcases (X :: PREDtbC) {
 op _;_ : VlSq VlSq -> VlSq {assoc} .
 -- sequence of ValSeq or VlSeq
 [ValSq VlSq < SqSq]
+-- Maude does not allow subsort overloading of operators from parameters,
+-- so _,_ on ValSq is declared here instead of in PREDtbC
+op _,_ : ValSq ValSq -> ValSq {assoc} .
 op _,_ : SqSq SqSq -> SqSq {assoc} .
 -- SqSq enclosures and their tree
 [SqSqEn < SqSqTr]

@@ -72,7 +72,7 @@ fmod OPEN-CLOSE-PARSER is
  ceq procOpenCloseEnv('copen_._close[T1, T2], PSM, TSM, PMAP, MSS, SSV) = < DB preOpen(M, Q, TrS, TL, TL'), nil >
   if T := changeTheoryByModule(T1, false, TSM) /\
      < ME, DB > := parseCafeModExp(T, PSM, TSM, PMAP, MSS, SSV) /\
-     M := fmod openCloseModName is (including ME .) sorts none . none none none none endfm /\
+     M := mod openCloseModName is (including ME . protecting 'EQL .) sorts none . none none none none none endm /\
      < Q, TrS, TL, TL' > := traverse(T2) .
 
  ***(
@@ -282,9 +282,10 @@ fmod OPEN-CLOSE-PARSER is
  op evalRedCommand : Module Term VariableSet -> QidList .
  ceq evalRedCommand(M, T, VS) = QIL'
   if QIL := downQidList(T) /\
-     T' := getTerm(metaParse(sigOnly(M), VS, QIL, anyType)) /\
+     T' := getTerm(metaParse(sigOnly(M), VS ; varsFromQidList(QIL), QIL, anyType)) /\
      T'' := addComments(getTerm(metaReduce(M, T'))) /\
      QIL' := evalRedCommandFinal(M, T'', T') .
+ eq evalRedCommand(M, T, VS) = '\n 'Error: 'no 'parse 'for 'term: downQidList(T) '\n [owise] .
 
   op evalRedCommandFinal : Module Term Term -> QidList .
   ceq evalRedCommandFinal(M, T, T1) = QIL '\n QIL'
@@ -1469,23 +1470,27 @@ fmod OPEN-CLOSE-PARSER is
    * Applying reduction if the previous conditions do not hold.
    * Then, we distinguish the different case splittings.
   )
+  *** The last argument is the bound for backtracking (see set-backtrack-bound).
   op developProof : ProofTree ProofOrder ScoreInfoSet Macros -> QidList .
-  eq developProof(P, finished, SIS, MACS) = nil .
-  ceq developProof(P, NL y PO, SIS, MACS) = QIL developProof(P', PO', SIS, MACS)
+  op developProof : ProofTree ProofOrder ScoreInfoSet Macros Nat -> QidList .
+  eq developProof(P, PO, SIS, MACS) = developProof(P, PO, SIS, MACS, backtrackLevels) .
+  var BTL : Nat .
+  eq developProof(P, finished, SIS, MACS, BTL) = nil .
+  ceq developProof(P, NL y PO, SIS, MACS, BTL) = QIL developProof(P', PO', SIS, MACS, BTL)
    if eq T = 'true.Bool [AtS] . EqS := getGoal(P, NL) /\
       M := getMod(P, NL) /\
       V := indRequired(SIS, M, T) /\
       [P', PO'] := applyInduction(P, V, NL y PO) /\
       QIL := '\t ':ind 'on ' '`( metaPrettyPrint(sigOnly(M), V, po) '`) '\n '\n
              '\t ':apply '`( 'si '`) '\n '\n [print "Induction"] .
-  ceq developProof(P, NL y PO, SIS, MACS) = QIL developProof(P', PO', SIS, MACS)
+  ceq developProof(P, NL y PO, SIS, MACS, BTL) = QIL developProof(P', PO', SIS, MACS, BTL)
    if eq T = 'true.Bool [AtS] . EqS := getGoal(P, NL) /\
       M := getMod(P, NL) /\
       indRequired(SIS, M, T) == empty /\
       (tcRequired(T) or EqS =/= none) /\
       [P', PO'] := applyTC(P, NL y PO) /\
       QIL := '\t ':apply '`( 'tc '`) '\n '\n [print "Theorem of constants"] .
-  ceq developProof(P, NL y PO, SIS, MACS) = QIL developProof(P'', PO', SIS2, MACS)
+  ceq developProof(P, NL y PO, SIS, MACS, BTL) = QIL developProof(P'', PO', SIS2, MACS, BTL)
    if eq T = 'true.Bool [AtS] . := getGoal(P, NL) /\
       M := getMod(P, NL) /\
       indRequired(SIS, M, T) == empty /\
@@ -1506,7 +1511,7 @@ fmod OPEN-CLOSE-PARSER is
   -----------------------------------------------------------------------------------
   ---                          developProof -> csv                                ---
   -----------------------------------------------------------------------------------
-  ceq developProof(P, NL y PO, SIS, MACS) = QIL developProof(P', PO', SIS, MACS')
+  ceq developProof(P, NL y PO, SIS, MACS, BTL) = QIL developProof(P', PO', SIS, MACS', BTL)
    if eq T = 'true.Bool [AtS] . := getGoal(P, NL) /\
       M := getMod(P, NL) /\
       indRequired(SIS, M, T) == empty /\
@@ -1521,7 +1526,7 @@ fmod OPEN-CLOSE-PARSER is
   -----------------------------------------------------------------------------------
   ---                          developProof -> cvs                                ---
   -----------------------------------------------------------------------------------
-  ceq developProof(P, NL y PO, SIS, MACS) = QIL developProof(P', PO', SIS, MACS')
+  ceq developProof(P, NL y PO, SIS, MACS, BTL) = QIL developProof(P', PO', SIS, MACS', BTL)
    if eq T = 'true.Bool [AtS] . := getGoal(P, NL) /\
       M := getMod(P, NL) /\
       indRequired(SIS, M, T) == empty /\
@@ -1537,7 +1542,7 @@ fmod OPEN-CLOSE-PARSER is
   -----------------------------------------------------------------------------------
   ---                          developProof -> csvs                                ---
   -----------------------------------------------------------------------------------
-  ceq developProof(P, NL y PO, SIS, MACS) = QIL developProof(P', PO', SIS, MACS')
+  ceq developProof(P, NL y PO, SIS, MACS, BTL) = QIL developProof(P', PO', SIS, MACS', BTL)
    if eq T = 'true.Bool [AtS] . := getGoal(P, NL) /\
       M := getMod(P, NL) /\
       indRequired(SIS, M, T) == empty /\
@@ -1554,7 +1559,7 @@ fmod OPEN-CLOSE-PARSER is
   -----------------------------------------------------------------------------------
   ---                       developProof -> ctfTerm                               ---
   -----------------------------------------------------------------------------------
-  ceq developProof(P, NL y PO, SIS, MACS) = QIL developProof(P', PO', SIS, MACS')
+  ceq developProof(P, NL y PO, SIS, MACS, BTL) = QIL developProof(P', PO', SIS, MACS', BTL)
    if eq T = 'true.Bool [AtS] . := getGoal(P, NL) /\
       M := getMod(P, NL) /\
       indRequired(SIS, M, T) == empty /\
@@ -1572,7 +1577,7 @@ fmod OPEN-CLOSE-PARSER is
   -----------------------------------------------------------------------------------
   ---                          developProof -> ctf                                ---
   -----------------------------------------------------------------------------------
-  ceq developProof(P, NL y PO, SIS, MACS) = QIL developProof(P', PO', SIS, MACS')
+  ceq developProof(P, NL y PO, SIS, MACS, BTL) = QIL developProof(P', PO', SIS, MACS', BTL)
    if eq T = 'true.Bool [AtS] . := getGoal(P, NL) /\
       M := getMod(P, NL) /\
       indRequired(SIS, M, T) == empty /\
@@ -1591,7 +1596,7 @@ fmod OPEN-CLOSE-PARSER is
   -----------------------------------------------------------------------------------
   ---                          developProof -> imp                                ---
   -----------------------------------------------------------------------------------
-  ceq developProof(P, NL y PO, SIS, MACS) = QIL developProof(P', NL y PO, SIS, MACS)
+  ceq developProof(P, NL y PO, SIS, MACS, BTL) = QIL developProof(P', NL y PO, SIS, MACS, BTL)
    if eq T = 'true.Bool [AtS] . := getGoal(P, NL) /\
       M := getMod(P, NL) /\
       indRequired(SIS, M, T) == empty /\
@@ -1612,7 +1617,7 @@ fmod OPEN-CLOSE-PARSER is
              then '\t ':imp ' '`[ Q '`] ' '. '\n '\n
              else '\t ':imp ' '`[ Q '`] ' 'by ' '`{ printSub(SB) '`} '\n '\n
              fi [print "Imp"] .
-  ceq developProof(P, NL y PO, SIS, MACS) = inferNewProof(P, NL y PO, SIS, MACS)
+  ceq developProof(P, NL y PO, SIS, MACS, BTL) = inferNewProof(P, NL y PO, SIS, MACS, BTL)
    if eq T = 'true.Bool [AtS] . := getGoal(P, NL)
                            [owise print "Try reduction and implication for " NL " (" T ")"] .
 
@@ -1632,8 +1637,8 @@ fmod OPEN-CLOSE-PARSER is
   ---                        inferNewProof -> red                                   ---
   --- We take into account that induction and TC are forced in the previous step.   ---
   -------------------------------------------------------------------------------------
-  op inferNewProof : ProofTree ProofOrder ScoreInfoSet Macros -> QidList .
-  ceq inferNewProof(P, NL y PO, SIS, MACS) = QIL developProof(P'', PO, SIS, MACS)
+  op inferNewProof : ProofTree ProofOrder ScoreInfoSet Macros Nat -> QidList .
+  ceq inferNewProof(P, NL y PO, SIS, MACS, BTL) = QIL developProof(P'', PO, SIS, MACS, BTL)
    if eq T = 'true.Bool [AtS] . := getGoal(P, NL) /\
       M := getMod(P, NL) /\
       redForgotten(M, T) /\
@@ -1645,7 +1650,7 @@ fmod OPEN-CLOSE-PARSER is
              fi /\
       QIL := '\t '-- 'The 'corresponding 'proof 'score 'was 'not 'present. '\n
              '\t ':apply ' '`( 'rd '`) '\n '\n [print "Red forgotten\n"] .
-  ceq inferNewProof(P, NL y PO, SIS, MACS) = QIL developProof(P', PO, SIS, MACS)
+  ceq inferNewProof(P, NL y PO, SIS, MACS, BTL) = QIL developProof(P', PO, SIS, MACS, BTL)
    if eq T = 'true.Bool [AtS] . := getGoal(P, NL) /\
       M := getMod(P, NL) /\
       not redForgotten(M, T) /\
@@ -1657,21 +1662,21 @@ fmod OPEN-CLOSE-PARSER is
             then selectGoal(P, fst(PO))
             else P
             fi [print "Imp forgotten\n"] .
-  eq inferNewProof(P, NL y PO, SIS, MACS) =
-                 createNewProof(P, NL y PO, SIS, MACS, backtrackLevels) [owise print "Infer proof for " NL] .
+  eq inferNewProof(P, NL y PO, SIS, MACS, BTL) =
+                 createNewProof(P, NL y PO, SIS, MACS, BTL, BTL) [owise print "Infer proof for " NL] .
 
   ---------------------------------------------------------------------------------------
   ---                                createNewProof                                   ---
   --- The last argument indicates the maximum depth available when trying.            ---
   --- It returns either a proof or nil when the proof is not possible.                ---
   ---------------------------------------------------------------------------------------
-  op createNewProof : ProofTree ProofOrder ScoreInfoSet Macros Nat -> QidList .
-  eq createNewProof(P, PO, SIS, MACS, 0) = nil .
-  eq createNewProof(P, finished, SIS, MACS, N) = nil .
+  op createNewProof : ProofTree ProofOrder ScoreInfoSet Macros Nat Nat -> QidList .
+  eq createNewProof(P, PO, SIS, MACS, 0, BTL) = nil .
+  eq createNewProof(P, finished, SIS, MACS, N, BTL) = nil .
   -------------------------------------------------------------------------------------
   ---                                reduction                                      ---
   -------------------------------------------------------------------------------------
-  ceq createNewProof(P, NL y PO, SIS, MACS, s(N)) = QIL''
+  ceq createNewProof(P, NL y PO, SIS, MACS, s(N), BTL) = QIL''
    if eq T = 'true.Bool [AtS] . := getGoal(P, NL) /\
       M := getMod(P, NL) /\
       redForgotten(M, T) /\
@@ -1683,7 +1688,7 @@ fmod OPEN-CLOSE-PARSER is
              fi /\
       QIL   := '\t '-- 'The 'corresponding 'proof 'score 'was 'not 'present. '\n
                '\t ':apply ' '`( 'rd '`) '\n '\n /\
-      QIL'  := createNewProof(P'', PO, SIS, MACS, s(N)) /\
+      QIL'  := createNewProof(P'', PO, SIS, MACS, s(N), BTL) /\
       QIL'' := if B' or QIL' =/= nil
                then QIL QIL'
                else nil
@@ -1691,7 +1696,7 @@ fmod OPEN-CLOSE-PARSER is
   -------------------------------------------------------------------------------------
   ---                                implication                                    ---
   -------------------------------------------------------------------------------------
-  ceq createNewProof(P, NL y PO, SIS, MACS, s(N)) = QIL''
+  ceq createNewProof(P, NL y PO, SIS, MACS, s(N), BTL) = QIL''
    if eq T = 'true.Bool [AtS] . := getGoal(P, NL) /\
       M := getMod(P, NL) /\
       not redForgotten(M, T) /\
@@ -1703,7 +1708,7 @@ fmod OPEN-CLOSE-PARSER is
              then selectGoal(P, fst(PO))
              else P
              fi /\
-      QIL'  := createNewProof(P', PO, SIS, MACS, s(N)) /\
+      QIL'  := createNewProof(P', PO, SIS, MACS, s(N), BTL) /\
       QIL'' := if B or QIL' =/= nil
                then QIL QIL'
                else nil
@@ -1711,10 +1716,10 @@ fmod OPEN-CLOSE-PARSER is
   ----------------------------------------------------------------------------------------
   ---                                case-splitting                                    ---
   ----------------------------------------------------------------------------------------
-  ceq createNewProof(P, NL y PO, SIS, MACS, s(N)) =
+  ceq createNewProof(P, NL y PO, SIS, MACS, s(N), BTL) =
             QIL
             if PO =/= finished
-            then developProof(selectGoal(P, fst(PO)), PO, SIS, MACS')
+            then developProof(selectGoal(P, fst(PO)), PO, SIS, MACS', BTL)
             else nil
             fi
    if eq T = 'true.Bool [AtS] . := getGoal(P, NL) /\
@@ -1731,10 +1736,10 @@ fmod OPEN-CLOSE-PARSER is
   eq natlist2stringNoDot(N) = string(N, 10) .
   eq natlist2stringNoDot(N NL) = string(N, 10) + "-" + natlist2stringNoDot(NL) [owise] .
 
-  ceq createNewProof(P, NL y PO, SIS, MACS, s(N)) =
+  ceq createNewProof(P, NL y PO, SIS, MACS, s(N), BTL) =
             if PO =/= finished
             then QIL '\t ':postpone '. '\n '\n
-                 developProof(selectGoal(P, fst(PO)), PO, SIS, MACS)
+                 developProof(selectGoal(P, fst(PO)), PO, SIS, MACS, BTL)
             else QIL '\t ':postpone '. '\n '\n
             fi
    if eq T = 'true.Bool [AtS] . := getGoal(P, NL) /\
@@ -1745,10 +1750,10 @@ fmod OPEN-CLOSE-PARSER is
       [QIL, MACS', false] := tryCaseSplitting([M, T, s(N)], MACS, nil, "Goal 1", 1, NL)
         [owise print "Inference failure " NL] .
 
-  eq createNewProof(P, NL y PO, SIS, MACS, N) =
+  eq createNewProof(P, NL y PO, SIS, MACS, N, BTL) =
             if PO =/= finished
             then '\t ':postpone '. '\n '\n
-                 developProof(selectGoal(P, fst(PO)), PO, SIS, MACS)
+                 developProof(selectGoal(P, fst(PO)), PO, SIS, MACS, BTL)
             else '\t ':postpone '. '\n '\n
             fi [owise print "Final postpone " NL] .
 
@@ -2821,13 +2826,14 @@ and \verb"sizeTL" just computes the size of a list of terms:
       numVars(T1) <= numInstVars /\
       [T'', SB', Q] TSPS := allIns(M, [T1, SB, getLabel(M, T')]) /\
       reduce(M, '_implies_[T'', T]) == 'true.Bool .
-  ceq $tryImplication(M, T, (T', TL), TL', IPL', s(s(N))) = [IPL' [T'', Q, SB'], true]
+  *** The first lemma is applied first, and the second one proves the implication obtained.
+  ceq $tryImplication(M, T, (T', TL), TL', IPL', s(s(N))) = [IPL, true]
    if (SB + SBS) := preSubstitution(M, T', T) /\
       T1 := substitute(T', SB) /\
       numVars(T1) <= numInstVars /\
       [T'', SB', Q] TSPS := allIns(M, [T1, SB, getLabel(M, T')]) /\
-      [IPL, true] := $tryImplication(M, '_implies_[T'', T], TL', TL', IPL', s(N)) .
-  eq $tryImplication(M, T, (T', TL), TL', IPL', s(N)) = $tryImplication(M, T, TL, TL', IPL', s(N)) [owise print "A"] .
+      [IPL, true] := $tryImplication(M, '_implies_[T'', T], TL', TL', IPL' [T'', Q, SB'], s(N)) .
+  eq $tryImplication(M, T, (T', TL), TL', IPL', s(N)) = $tryImplication(M, T, TL, TL', IPL', s(N)) [owise] .
 
   ***(
    Function that generates all possible instantiations.

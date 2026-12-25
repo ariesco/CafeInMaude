@@ -6,6 +6,46 @@ eq [proofSCP :nonexec] : inv1(S:Sys)  = true .
 }
 :ind on (S:Sys)
 :apply(si)
+:sel(1)
+	:apply(tc)
+
+	:def csb1#1 = :ctf [dc(S#Sys)  .]
+
+	:apply(csb1#1)
+
+	:imp [proofSCP]  .
+
+	:apply (rd)
+
+	:imp [proofSCP]  .
+
+	:apply (rd)
+
+	:def csb2#1 = :ctf [dc(S#Sys)  .]
+
+	:apply(csb2#1)
+
+	:imp [proofSCP1]  .
+
+	:apply (rd)
+
+	:imp [proofSCP1]  .
+
+	:apply (rd)
+
+	:def csb3#1 = :ctf [dc(S#Sys)  .]
+
+	:apply(csb3#1)
+
+	:imp [proofSCP2]  .
+
+	:apply (rd)
+
+	:imp [proofSCP2]  .
+
+	:apply (rd)
+
+
 :sel(3)
 	:apply(tc)
 
@@ -58,46 +98,6 @@ eq [proofSCP :nonexec] : inv1(S:Sys)  = true .
 	:imp [proofSCP2]  .
 
 	:apply (rd)
-
-	:imp [proofSCP2]  .
-
-	:apply (rd)
-
-	:imp [proofSCP2]  .
-
-	:apply (rd)
-
-
-:sel(1)
-	:apply(tc)
-
-	:def csb1#1 = :ctf [dc(S#Sys)  .]
-
-	:apply(csb1#1)
-
-	:imp [proofSCP]  .
-
-	:apply (rd)
-
-	:imp [proofSCP]  .
-
-	:apply (rd)
-
-	:def csb2#1 = :ctf [dc(S#Sys)  .]
-
-	:apply(csb2#1)
-
-	:imp [proofSCP1]  .
-
-	:apply (rd)
-
-	:imp [proofSCP1]  .
-
-	:apply (rd)
-
-	:def csb3#1 = :ctf [dc(S#Sys)  .]
-
-	:apply(csb3#1)
 
 	:imp [proofSCP2]  .
 
@@ -167,15 +167,15 @@ eq [proofSCP :nonexec] : inv1(S:Sys)  = true .
 
 	:apply(csb1#5)
 
-	:def csb2#5 = :ctf {eq rb(S#Sys)  = B#CSBit .}
+	:def csb2#5 = :ctf {eq rb(S#Sys)  = B#CS5-1.Bit .}
 
 	:apply(csb2#5)
 
-	:def csb3#5 = :ctf {eq p2s(S#Sys)  = P#CSPacket .}
+	:def csb3#5 = :ctf {eq p2s(S#Sys)  = P#CS5-1.Packet .}
 
 	:apply(csb3#5)
 
-	:def csb4#5 = :ctf {eq sb(S#Sys)  = B#CSBit .}
+	:def csb4#5 = :ctf {eq sb(S#Sys)  = B#CS5-1.Bit .}
 
 	:apply(csb4#5)
 
@@ -207,11 +207,11 @@ eq [proofSCP :nonexec] : inv1(S:Sys)  = true .
 
 	:apply(csb5#5)
 
-	:def csb6#5 = :ctf {eq rb(S#Sys)  = B#CSBit .}
+	:def csb6#5 = :ctf {eq rb(S#Sys)  = B#CS5-2.Bit .}
 
 	:apply(csb6#5)
 
-	:def csb7#5 = :ctf {eq sb(S#Sys)  = B#CSBit .}
+	:def csb7#5 = :ctf {eq sb(S#Sys)  = B#CS5-2.Bit .}
 
 	:apply(csb7#5)
 

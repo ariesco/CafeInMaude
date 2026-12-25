@@ -1,5 +1,6 @@
 load full-maude_lite.maude
 load file.maude
+load model-checker.maude
 load cimpg_defs.maude
 load metaInterpreter.maude
 load citp_aux.maude
@@ -30,12 +31,12 @@ mod CIMPG-IO is
  vars SIM SIM' : ScoreInfoMap .
  vars T T' T1 T2 T3 T4 : Term .
  vars RDB RDB' : ResDatabase .
- vars S Text Read : String .
+ vars S S' Text Read : String .
  var  SMS : SortMappingSet .
  var  OMS : OpMappingSet .
  var  PSM PSM' : SortMap .
  var  AtS : AttributeSet .
- vars QIL IDS : QidList .
+ vars QIL QIL' IDS : QidList .
  vars MI MI' FHIn : Oid .
  var  PM : ParameterMap .
  var  VS : VariableSet .
@@ -45,7 +46,7 @@ mod CIMPG-IO is
  var  Ty : Type .
  var  V : View .
  var  N : Nat .
- var  Q : Qid .
+ vars Q Q' : Qid .
  *** For testing
  var CPR : [CafeParseResult] .
 
@@ -84,6 +85,10 @@ mod CIMPG-IO is
  op file:_ : Maybe{Oid} -> Attribute [ctor] .
  *** Text file read thus far
  op out:_ : String -> Attribute [ctor] .
+ *** Directory of the file being loaded, used to locate the files in require
+ op cdir:_ : String -> Attribute [ctor] .
+ *** Features (files) already provided or required
+ op provided:_ : QidList -> Attribute [ctor] .
  *** List of preparsed modules and views.
  op preparsed:_ : ResDatabase -> Attribute [ctor gather (&)] .
  *** Module "from" for view.
@@ -332,10 +337,35 @@ mod CIMPG-IO is
   if TL' := generateLoadList(T) .
 
  crl [load] :
-     < cafeInMaude : CIM | state: executeComm, input: ('load_.['token[T]], TL), AtS >
-  => < cafeInMaude : CIM | state: loading, input: TL, AtS >
+     < cafeInMaude : CIM | state: executeComm, input: ('load_.['token[T]], TL), cdir: S', AtS >
+  => < cafeInMaude : CIM | state: loading, input: TL, cdir: dirOf(S), AtS >
      openFile(fileManager, cafeInMaude, S, "r")
   if S := string(downQid(T)) .
+
+ *** require loads the file (with extension .cafe if it has none) unless it was
+ *** already required or provided; the path is relative to the file containing it.
+ crl [require] :
+     < cafeInMaude : CIM | state: executeComm, input: ('require_.['token[T]], TL), provided: QIL, AtS >
+  => < cafeInMaude : CIM | state: executeComm, provided: (QIL Q Q'),
+                           input: (if occurs(Q, QIL) or occurs(Q', QIL) then TL
+                                   else ('load_.['token[upTerm(Q')]], TL) fi), AtS >
+  if Q := downQid(T) /\
+     Q' := qid(addExt(string(Q))) .
+
+ *** require FEATURE PATH loads PATH unless FEATURE was already required or provided.
+ *** A file already loaded by a require is not loaded again, whatever the feature name.
+ crl [require2] :
+     < cafeInMaude : CIM | state: executeComm, input: ('require__.['token[T], 'token[T']], TL), provided: QIL, AtS >
+  => < cafeInMaude : CIM | state: executeComm, provided: (QIL Q Q'),
+                           input: (if occurs(Q, QIL) or occurs(Q', QIL) then TL
+                                   else ('load_.['token[upTerm(Q')]], TL) fi), AtS >
+  if Q := downQid(T) /\
+     Q' := qid(addExt(string(downQid(T')))) .
+
+ crl [provide] :
+     < cafeInMaude : CIM | state: executeComm, input: ('provide_.['token[T]], TL), provided: QIL, AtS >
+  => < cafeInMaude : CIM | state: executeComm, input: TL, provided: (QIL Q), AtS >
+  if Q := downQid(T) .
 
  rl [openedFile] :
     openedFile(cafeInMaude, fileManager, FHIn)
@@ -372,11 +402,11 @@ mod CIMPG-IO is
  ***                                ***
 
  crl [parseTextFile] :
-     < cafeInMaude : CIM | out: Read, state: parseTextFileContents, input: IN, AtS >
-  => < cafeInMaude : CIM | out: "", state: executeComm, input: (TL, IN), AtS >
+     < cafeInMaude : CIM | out: Read, state: parseTextFileContents, input: IN, cdir: S', AtS >
+  => < cafeInMaude : CIM | out: "", state: executeComm, input: (TL, IN), cdir: S', AtS >
   if QIL := tokenize(Read) /\
      {T, Ty} := metaParse(GRAMMAR, QIL, '@Input@) /\
-     TL := extractTerms(T) .
+     TL := locateRequires(extractTerms(T), S') .
 
  crl [textFileNoParse] :
      < cafeInMaude : CIM | out: Read, state: parseTextFileContents, AtS >
@@ -415,11 +445,39 @@ mod CIMPG-IO is
  => < cafeInMaude : CIM | state: parsingModule, AtS > .
 
  ***                        ***
+ ***   Paths for require    ***
+ ***                        ***
+ op dirOf : String -> String .
+ eq dirOf(S) = if rfind(S, "/", length(S)) == notFound then ""
+               else substr(S, 0, s(rfind(S, "/", length(S)))) fi .
+
+ op addExt : String -> String .
+ eq addExt(S) = if rfind(S, ".", length(S)) == notFound or-else
+                   (rfind(S, "/", length(S)) =/= notFound and-then
+                    rfind(S, ".", length(S)) < rfind(S, "/", length(S)))
+                then S + ".cafe" else S fi .
+
+ *** The files in require and provide are located with respect to the directory of the file
+ op locateRequires : TermList String -> TermList .
+ eq locateRequires(empty, S) = empty .
+ eq locateRequires(('require_.['token[T]], TL), S) =
+      'require_.['token[upTerm(qid(S + string(downQid(T))))]], locateRequires(TL, S) .
+ eq locateRequires(('require__.['token[T], 'token[T']], TL), S) =
+      'require__.['token[T], 'token[upTerm(qid(S + string(downQid(T'))))]], locateRequires(TL, S) .
+ eq locateRequires(('provide_.['token[T]], TL), S) =
+      'provide_.['token[upTerm(qid(S + string(downQid(T))))]], locateRequires(TL, S) .
+ eq locateRequires((T, TL), S) = T, locateRequires(TL, S) [owise] .
+
+ op occurs : Qid QidList -> Bool .
+ eq occurs(Q, QIL Q QIL') = true .
+ eq occurs(Q, QIL) = false [owise] .
+
+ ***                        ***
  ***          RUN           ***
  ***                        ***
  op run : -> Configuration [ctor] .
  eq run =
-    <> < cafeInMaude : CIM | initAtS, uload: umod, file: null, out: "",
+    <> < cafeInMaude : CIM | initAtS, uload: umod, file: null, out: "", cdir: "", provided: nil,
                              preparsed: mtRDB, initParsing-AtS, initCiMPA-AtS >
     createInterpreter(interpreterManager, cafeInMaude, none) .
 endm

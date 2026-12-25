@@ -784,7 +784,7 @@ fmod SEARCH_PREDICATE is
   eq applySubstitution(Q[TL], SB) = Q[applySubstitution*(TL, SB)] .
   eq applySubstitution(C, SB) = C .
   eq applySubstitution(V, (V <- T) ; SB) = T .
-  eq applySubstitution(V, (V <- T) ; SB) = V [owise] .
+  eq applySubstitution(V, SB) = V [owise] .
 
   op applySubstitution* : TermList Substitution -> TermList .
   eq applySubstitution*(empty, SB) = empty .

@@ -3,7 +3,7 @@
 -- by expanding alternatives indicated by (_;_)
 
 -- non-parametrized generate cases module
-mod GENcasesNp {pr(NAT)
+mod! GENcasesNp {pr(NAT)
 -- values and their sequence
 [Val < ValSq]
 *** Adrian: Identity added

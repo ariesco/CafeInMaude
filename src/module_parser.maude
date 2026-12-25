@@ -15,7 +15,8 @@ fmod CafePARSER is
  vars ME ME' ME1 ME2 : ModuleExpression .
  vars PSM PSM' SM SM' VM VM' : SortMap . **** PSM: Principal Sort Map
  vars T T' T'' T''' T1 T2 T3 T4 TP : Term .
- vars QIL QIL' QIL'' QIL''' : QidList .
+ vars QIL QIL' QIL'' QIL''' QIL1 QIL2 : QidList .
+ vars T5 T6 : Term .
  vars RenS RenS1 RenS2 : RenamingSet .
  var  ParamL ParamL' : ParameterList .
  var  StratMS : StratMappingSet .
@@ -63,36 +64,36 @@ fmod CafePARSER is
                     -> CafeParseResult .
   eq procCafeMod2(T, 'cmod!_`{_`}['CafeToken[T'], T''], PSM, HSM, TSM, PMAP, MSS, SSV, DB) =
                       procCafeMod3(T, 'CafeToken[T'], empty, T'',
-                                   emptyFModule, PSM, HSM, TSM, PMAP, MSS, SSV, DB) .
+                                   emptySModule, PSM, HSM, TSM, PMAP, MSS, SSV, DB) .
   eq procCafeMod2(T, 'cmod!_`{_`}['_`(_`)[T', T''], T3], PSM, HSM, TSM, PMAP, MSS, SSV, DB) =
-                      procCafeMod3(T, T', T'', T3, emptyFModule, PSM, HSM, TSM, PMAP, MSS, SSV, DB) .
+                      procCafeMod3(T, T', T'', T3, emptySModule, PSM, HSM, TSM, PMAP, MSS, SSV, DB) .
   ceq procCafeMod2(T, 'cmod!_`{_`}['_`[_`]['CafeToken[T'], 'CafeToken[TP]], T3], PSM,
                    HSM, TSM, PMAP, MSS, SSV, DB) =
-                 procCafeMod3(T, 'CafeToken[T'], empty, T3, emptyFModule, PSM', HSM, TSM, PMAP, MSS, SSV, DB)
+                 procCafeMod3(T, 'CafeToken[T'], empty, T3, emptySModule, PSM', HSM, TSM, PMAP, MSS, SSV, DB)
    if QI := downQid(T') /\
       QI' := downQid(TP) /\
       PSM' := add2PrincipalMap(QI, QI', PSM) .
   ceq procCafeMod2(T, 'cmod!_`{_`}['_`{_|_`}['CafeToken[T'], T'', 'CafeToken[TP]], T3],
                    PSM, HSM, TSM, PMAP, MSS, SSV, DB) =
-                      procCafeMod3(T, 'CafeToken[T'], T'', T3, emptyFModule, PSM', HSM, TSM, PMAP, MSS, SSV, DB)
+                      procCafeMod3(T, 'CafeToken[T'], T'', T3, emptySModule, PSM', HSM, TSM, PMAP, MSS, SSV, DB)
    if QI := downQid(T') /\
       QI' := downQid(TP) /\
       PSM' := add2PrincipalMap(QI, QI', PSM) .
 
   ceq procCafeMod2(T, 'cmod*_`{_`}['CafeToken[T'], T''], PSM, HSM, TSM, PMAP, MSS, SSV, DB) =
         if QIL == nil
-        then procCafeMod3(T, T3, empty, T'', emptyFModule, PSM', HSM', TSM, PMAP, MSS, SSV, DB')
+        then procCafeMod3(T, T3, empty, T'', emptySModule, PSM', HSM', TSM, PMAP, MSS, SSV, DB')
         else < DB', PSM', HSM', QIL >
         fi
    if < DB', PSM', HSM', QIL > := procCafeMod3(T, 'CafeToken[T'], empty, addBool(T''),
-                                         emptyFTheory, PSM, HSM, TSM, PMAP, MSS, SSV, DB) /\
+                                         emptySTheory, PSM, HSM, TSM, PMAP, MSS, SSV, DB) /\
       QI := downQid(T') /\
       QI' := qid(string(QI) + "-MODCAFE") /\
       T3 := 'CafeToken[upTerm(QI')] .
   ceq procCafeMod2(T, 'cmod*_`{_`}['_`[_`]['CafeToken[T'], 'CafeToken[TP]], T''], PSM,
                    HSM, TSM, PMAP, MSS, SSV, DB) =
         if QIL == nil
-        then procCafeMod3(T, T3, empty, T'', emptyFModule, PSM', HSM', TSM, PMAP, MSS, SSV, DB')
+        then procCafeMod3(T, T3, empty, T'', emptySModule, PSM', HSM', TSM, PMAP, MSS, SSV, DB')
         else < DB', PSM', HSM', QIL >
         fi
    if QI := downQid(T') /\
@@ -101,7 +102,7 @@ fmod CafePARSER is
       T3 := 'CafeToken[upTerm(QI')] /\
       PSM' := add2PrincipalMap(QI, Q, PSM) /\
       < DB', PSM', HSM', QIL > := procCafeMod3(T, 'CafeToken[T'], empty, addBool(T''),
-                                         emptyFTheory, PSM', HSM, TSM, PMAP, MSS, SSV, DB) .
+                                         emptySTheory, PSM', HSM, TSM, PMAP, MSS, SSV, DB) .
   ceq procCafeMod2(T, 'cmod*_`{_`}['_`{_|_`}['CafeToken[T'], T'','CafeToken[TP]], T3],
                    PSM, HSM, TSM, PMAP, MSS, SSV, DB) =
         if QIL == nil
@@ -112,7 +113,7 @@ fmod CafePARSER is
       Q := downQid(TP) /\
       PSM' := add2PrincipalMap(QI, Q, PSM) /\
       < DB', PSM', HSM', QIL > := procCafeMod3(T, 'CafeToken[T'], T'', addBool(T3),
-                                         emptyFModule, PSM', HSM, TSM, PMAP, MSS, SSV, DB) .
+                                         emptySModule, PSM', HSM, TSM, PMAP, MSS, SSV, DB) .
 
  op parseParList : Term -> ParameterDeclList .
  eq parseParList('_::_['token[T], T']) = downQid(T) :: parseModExp(T') .
@@ -390,7 +391,7 @@ account that the name of the variable must be placed first in both cases:
   ceq parseCafeRen('op_->_.[T, T']) = op Q to Q' [none]
    if Q := opNameFromBubble(T) /\
       Q' := opNameFromBubble(T') .
-  ceq parseCafeRen('bop_->_.['CafeBubble[T], 'CafeBubble[T']]) = op Q to Q' [none]
+  ceq parseCafeRen('bop_->_.[T, T']) = op Q to Q' [none]
    if Q := opNameFromBubble(T) /\
       Q' := opNameFromBubble(T') .
 
@@ -436,6 +437,22 @@ account that the name of the variable must be placed first in both cases:
       Q''' := newName(TSM, Q'') /\
       < VSM, VOM > := maps2maps(T') /\
       VIEW := view Q' from ME to Q''' is VSM VOM none endv .
+  *** Without principal sort, a module with a single sort is mapped by its sort.
+  ceq parseCafeViewExp(Q :: ME, 'token[T], TSM, PSM, MSS, SSV) = < Q'', VIEW >
+   if Q' := downQid(T) /\
+      not viewInSet(Q, SSV) /\
+      not hasPrincipalSort(Q', PSM) /\
+      Srt := removePredef(MSS[ME]) /\
+      Srt' := removePredef(MSS[Q']) /\
+      Srt =/= Srt' /\
+      Q'' := newName(TSM, Q') /\
+      VSM := sort Srt to Srt' . /\
+      VIEW := view Q'' from ME to Q'' is VSM none none endv .
+
+  op hasPrincipalSort : Qid SortMap -> Bool .
+  eq hasPrincipalSort(Q, (Q |-> Srt, PSM)) = true .
+  eq hasPrincipalSort(Q, PSM) = false [owise] .
+
   *** The names of the sorts and ops are the same, so it is enough to use the module name.
   ceq parseCafeViewExp(Q :: ME, 'token[T], TSM, PSM, MSS, SSV) = < Q'', VIEW >
    if Q' := downQid(T) /\
@@ -780,7 +797,8 @@ the list, applying the appropriate function to each element:
   eq getFirstSorts(empty) = none .
   eq getFirstSorts('__[TL]) = getFirstSorts(TL) .
   eq getFirstSorts('CafeToken[T]) = downQid(T) .
-  eq getFirstSorts((T, TL)) = getFirstSorts(T) ; getFirstSorts(TL) .
+  *** At least two terms; otherwise the equation would loop with TL = empty
+  eq getFirstSorts((T, T', TL)) = getFirstSorts(T) ; getFirstSorts((T', TL)) .
   eq getFirstSorts('_<_[TL,TL']) = getFirstSorts(TL) .
 
   ***(
@@ -800,11 +818,33 @@ the list, applying the appropriate function to each element:
    if TrS' := createOps('op_:`->_`{_`}., T, (T', T'')) .
   ceq parseBubbles(('ops_:_->_`{_`}.['neCafeTokenList[T], T', T'', T''']) | TrS, TOP, FLAT, VS) =
                                                              parseBubbles(TrS | TrS', TOP, FLAT, VS)
-   if TrS' := createOps('ops_:_->_`{_`}., T, (T', T'', T''')) .
+   if TrS' := createOps('op_:_->_`{_`}., T, (T', T'', T''')) .
   ceq parseBubbles(('ops_:`->_.['neCafeTokenList[T], T']) | TrS, TOP, FLAT, VS) = parseBubbles(TrS | TrS', TOP, FLAT, VS)
    if TrS' := createOps('op_:`->_., T, (T')) .
   ceq parseBubbles(('ops_:_->_.['neCafeTokenList[T], T', T'']) | TrS, TOP, FLAT, VS) = parseBubbles(TrS | TrS', TOP, FLAT, VS)
    if TrS' := createOps('op_:_->_., T, (T', T'')) .
+
+  *** Behavioral operators and equations are translated into standard ones
+  eq parseBubbles(('bop_:_->_.['CafeToken[T], T', T'']) | TrS, TOP, FLAT, VS) =
+       parseBubbles(('op_:_->_.['neCafeTokenList[T], T', T'']) | TrS, TOP, FLAT, VS) .
+  eq parseBubbles(('bop_:_->_`{_`}.['CafeToken[T], T', T'', T''']) | TrS, TOP, FLAT, VS) =
+       parseBubbles(('op_:_->_`{_`}.['neCafeTokenList[T], T', T'', T''']) | TrS, TOP, FLAT, VS) .
+  eq parseBubbles(('bops_:_->_.[T, T', T'']) | TrS, TOP, FLAT, VS) =
+       parseBubbles(('ops_:_->_.[T, T', T'']) | TrS, TOP, FLAT, VS) .
+  eq parseBubbles(('bops_:_->_`{_`}.[T, T', T'', T''']) | TrS, TOP, FLAT, VS) =
+       parseBubbles(('ops_:_->_`{_`}.[T, T', T'', T''']) | TrS, TOP, FLAT, VS) .
+  eq parseBubbles(('beq_=_.[T, T']) | TrS, TOP, FLAT, VS) =
+       parseBubbles(('eq_=_.[T, T']) | TrS, TOP, FLAT, VS) .
+
+  *** Predicates are operators with result sort Bool
+  eq parseBubbles(('pred_:_.[T, T']) | TrS, TOP, FLAT, VS) =
+       parseBubbles(('op_:_->_.[T, T', 'CafeToken[upTerm('Bool)]]) | TrS, TOP, FLAT, VS) .
+  eq parseBubbles(('pred_:_`{_`}.[T, T', T'']) | TrS, TOP, FLAT, VS) =
+       parseBubbles(('op_:_->_`{_`}.[T, T', 'CafeToken[upTerm('Bool)], T'']) | TrS, TOP, FLAT, VS) .
+  eq parseBubbles(('preds_:_.[T, T']) | TrS, TOP, FLAT, VS) =
+       parseBubbles(('ops_:_->_.[T, T', 'CafeToken[upTerm('Bool)]]) | TrS, TOP, FLAT, VS) .
+  eq parseBubbles(('preds_:_`{_`}.[T, T', T'']) | TrS, TOP, FLAT, VS) =
+       parseBubbles(('ops_:_->_`{_`}.[T, T', 'CafeToken[upTerm('Bool)], T'']) | TrS, TOP, FLAT, VS) .
 
   ceq parseBubbles(('op_:_->_.[T, T', 'CafeToken[T'']]) | TrS, TOP, FLAT, VS) = parseBubbles(TrS, TOP', FLAT', VS)
    if Q := opNameFromBubble(T) /\
@@ -854,7 +894,7 @@ the list, applying the appropriate function to each element:
   ceq parseBubbles(('ceq_=_if_.['CafeBubble[T],'CafeBubble[T'],'CafeBubble[T'']]) | TrS, TOP, FLAT, VS) = parseBubbles(TrS, TOP', FLAT', VS)
    if [ QIL, AtS' ] := improveLabel(downQidList(T)) /\
       VS' := varsFromQidList(QIL) /\
-      {T1, Srt} := metaParse(FLAT, VS, QIL, anyType) /\
+      {T1, Srt} := metaParse(FLAT, VS ; VS', QIL, anyType) /\
       < T''', AtS > := cafeEqAtS2maudeEqAts(T') /\
       T2 := getTerm(metaParse(FLAT, VS ; VS', downQidList(T'''), Srt)) /\
       < T4, AtS'' > := cafeEqAtS2maudeEqAts(T'') /\
@@ -862,13 +902,40 @@ the list, applying the appropriate function to each element:
       EqS := ceq T1 = T2 if T3 = 'true.Bool [AtS AtS' AtS''] . /\
       TOP' := addEqs(TOP, EqS) /\
       FLAT' := addEqs(FLAT, EqS) .
+  *** Parsing rules
+  ceq parseBubbles(('trans_=>_.['CafeBubble[T],'CafeBubble[T']]) | TrS, TOP, FLAT, VS) = parseBubbles(TrS, TOP', FLAT', VS)
+   if [ QIL, AtS' ] := improveLabel(downQidList(T)) /\
+      VS' := varsFromQidList(QIL) /\
+      {T1, Srt} := metaParse(FLAT, VS ; VS', QIL, anyType) /\
+      < T'', AtS > := cafeEqAtS2maudeEqAts(T') /\
+      T2 := getTerm(metaParse(FLAT, VS ; VS', downQidList(T''), getKind(FLAT, Srt))) /\
+      RS := rl T1 => T2 [AtS AtS'] . /\
+      TOP' := addRls(TOP, RS) /\
+      FLAT' := addRls(FLAT, RS) .
+  ceq parseBubbles(('ctrans_=>_if_.['CafeBubble[T],'CafeBubble[T'],'CafeBubble[T'']]) | TrS, TOP, FLAT, VS) = parseBubbles(TrS, TOP', FLAT', VS)
+   if [ QIL, AtS' ] := improveLabel(downQidList(T)) /\
+      VS' := varsFromQidList(QIL) /\
+      {T1, Srt} := metaParse(FLAT, VS ; VS', QIL, anyType) /\
+      < T''', AtS > := cafeEqAtS2maudeEqAts(T') /\
+      T2 := getTerm(metaParse(FLAT, VS ; VS', downQidList(T'''), getKind(FLAT, Srt))) /\
+      < T4, AtS'' > := cafeEqAtS2maudeEqAts(T'') /\
+      T3 := getTerm(metaParse(FLAT, VS ; VS', downQidList(T4), 'Bool)) /\
+      RS := crl T1 => T2 if T3 = 'true.Bool [AtS AtS' AtS''] . /\
+      TOP' := addRls(TOP, RS) /\
+      FLAT' := addRls(FLAT, RS) .
+  eq parseBubbles(('trns_=>_.[T, T']) | TrS, TOP, FLAT, VS) = parseBubbles(('trans_=>_.[T, T']) | TrS, TOP, FLAT, VS) .
+  eq parseBubbles(('btrans_=>_.[T, T']) | TrS, TOP, FLAT, VS) = parseBubbles(('trans_=>_.[T, T']) | TrS, TOP, FLAT, VS) .
+  eq parseBubbles(('btrns_=>_.[T, T']) | TrS, TOP, FLAT, VS) = parseBubbles(('trans_=>_.[T, T']) | TrS, TOP, FLAT, VS) .
+  eq parseBubbles(('ctrns_=>_if_.[T, T', T'']) | TrS, TOP, FLAT, VS) = parseBubbles(('ctrans_=>_if_.[T, T', T'']) | TrS, TOP, FLAT, VS) .
+  eq parseBubbles(('bctrans_=>_if_.[T, T', T'']) | TrS, TOP, FLAT, VS) = parseBubbles(('ctrans_=>_if_.[T, T', T'']) | TrS, TOP, FLAT, VS) .
+  eq parseBubbles(('bctrns_=>_if_.[T, T', T'']) | TrS, TOP, FLAT, VS) = parseBubbles(('ctrans_=>_if_.[T, T', T'']) | TrS, TOP, FLAT, VS) .
   eq parseBubbles(('bceq_=_if_.['CafeBubble[T],'CafeBubble[T'],'CafeBubble[T'']]) | TrS, TOP, FLAT, VS) =
                                     parseBubbles(('ceq_=_if_.['CafeBubble[T],'CafeBubble[T'],'CafeBubble[T'']]) | TrS, TOP, FLAT, VS) .
   eq parseBubbles(('bcq_=_if_.['CafeBubble[T],'CafeBubble[T'],'CafeBubble[T'']]) | TrS, TOP, FLAT, VS) =
                                     parseBubbles(('ceq_=_if_.['CafeBubble[T],'CafeBubble[T'],'CafeBubble[T'']]) | TrS, TOP, FLAT, VS) .
   eq parseBubbles(('cq_=_if_.['CafeBubble[T],'CafeBubble[T'],'CafeBubble[T'']]) | TrS, TOP, FLAT, VS) =
                                     parseBubbles(('ceq_=_if_.['CafeBubble[T],'CafeBubble[T'],'CafeBubble[T'']]) | TrS, TOP, FLAT, VS) .
-  eq parseBubbles(emptyTermSet, TOP, FLAT, VS) = < addEqual&SearchEqs(TOP), addEqual&SearchEqs(FLAT), VS, nil > .
+  eq parseBubbles(emptyTermSet, TOP, FLAT, VS) = < addEqual&SearchEqs(addSearchModule(TOP)), addEqual&SearchEqs(addSearchModule(FLAT)), VS, nil > .
 
 ***(
  * supporting sort predicate, for example:
@@ -877,7 +944,7 @@ the list, applying the appropriate function to each element:
   ceq parseBubbles(('ceq_=_if_.['CafeBubble[T],'CafeBubble[T'],'CafeBubble[T'']]) | TrS, TOP, FLAT, VS) = parseBubbles(TrS, TOP', FLAT', VS)
    if [ QIL, AtS' ] := improveLabel(downQidList(T)) /\
       VS' := varsFromQidList(QIL) /\
-      {T1, Srt} := metaParse(FLAT, VS, QIL, anyType) /\
+      {T1, Srt} := metaParse(FLAT, VS ; VS', QIL, anyType) /\
       < T''', AtS > := cafeEqAtS2maudeEqAts(T') /\
       < T4, AtS'' > := cafeEqAtS2maudeEqAts(T'') /\
       QIL' := downQidList(T4) /\
@@ -885,6 +952,24 @@ the list, applying the appropriate function to each element:
       T2 := getTerm(metaParse(FLAT, VS ; VS', downQidList(T'''), Srt)) /\
       T3 := getTerm(metaParse(FLAT, VS ; VS', replaceSortPred(QIL'), 'Bool)) /\
       EqS := ceq T1 = T2 if T3 = 'true.Bool [AtS AtS' AtS''] . /\
+      TOP' := addEqs(TOP, EqS) /\
+      FLAT' := addEqs(FLAT, EqS) .
+
+***(
+ * supporting matching conditions, for example:
+ * ceq true = false if Sq,E,Se := empty .
+)
+  ceq parseBubbles(('ceq_=_if_.['CafeBubble[T],'CafeBubble[T'],'CafeBubble[T'']]) | TrS, TOP, FLAT, VS) = parseBubbles(TrS, TOP', FLAT', VS)
+   if [ QIL, AtS' ] := improveLabel(downQidList(T)) /\
+      < T''', AtS > := cafeEqAtS2maudeEqAts(T') /\
+      < T4, AtS'' > := cafeEqAtS2maudeEqAts(T'') /\
+      QIL1 ':= QIL2 := downQidList(T4) /\
+      VS' := varsFromQidList(QIL QIL1) /\
+      {T5, Srt'} := metaParse(FLAT, VS ; VS', QIL2, anyType) /\
+      T6 := getTerm(metaParse(FLAT, VS ; VS', QIL1, getKind(FLAT, Srt'))) /\
+      {T1, Srt} := metaParse(FLAT, VS ; VS', QIL, anyType) /\
+      T2 := getTerm(metaParse(FLAT, VS ; VS', downQidList(T'''), Srt)) /\
+      EqS := ceq T1 = T2 if T6 := T5 [AtS AtS' AtS''] . /\
       TOP' := addEqs(TOP, EqS) /\
       FLAT' := addEqs(FLAT, EqS) .
 
