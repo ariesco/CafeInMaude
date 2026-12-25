@@ -1,4 +1,5 @@
 fmod OPEN-CLOSE-PARSER is
+  pr SIG-ONLY .
  pr PROOF-DATA-STRUCTURES .
  pr OPEN-CLOSE-AUX .
  pr CafePARSER .
@@ -157,7 +158,7 @@ fmod OPEN-CLOSE-PARSER is
            QIL processRedThCommands(M, TL, P, T', MACS, PO, VS, SIM)
   if T' := downTerm(T) /\
      T' :: Variable /\
-     QIL := '\n 'Induction 'set 'on metaPrettyPrint(M, T', po) '\n .
+     QIL := '\n 'Induction 'set 'on metaPrettyPrint(sigOnly(M), T', po) '\n .
  ceq processRedThCommands(M, (':apply`(_`)[T], TL), P, V, MACS, PO, VS, SIM) =
            QIL processRedThCommands(M, (':apply`(_`)['__[T3, TL']], TL), P', V, MACS, PO', VS, SIM)
   if '__[T2, T3, TL'] := T /\
@@ -211,46 +212,46 @@ fmod OPEN-CLOSE-PARSER is
            QIL processRedThCommands(M, TL, P, V, MACS # M', Q - T2 #, PO, VS, SIM)
    if Q := downQid(T) /\
       # M', Q - T2 # := parseTermMacro(P, Q, T') /\
-      QIL := '\n Q 'defined 'as ':ctf ' '`[ ' metaPrettyPrint(M', T2, po) ' '`] '\n .
+      QIL := '\n Q 'defined 'as ':ctf ' '`[ ' metaPrettyPrint(sigOnly(M'), T2, po) ' '`] '\n .
   ceq processRedThCommands(M, (':def_=`:cvss`[_`][T, T'], TL), P, V, MACS, PO, VS, SIM) =
            QIL processRedThCommands(M, TL, P, V, MACS # M', Q - T2 . cvss #, PO, VS, SIM)
    if Q := downQid(T) /\
       # M', Q - T2 # := parseTermMacro(P, Q, T') /\
       subsortSingleBinaryOpConstraints(M', T2) /\
-      QIL := '\n Q 'defined 'as ':cvss ' '`[ ' metaPrettyPrint(M', T2, po) ' '`] '\n .
+      QIL := '\n Q 'defined 'as ':cvss ' '`[ ' metaPrettyPrint(sigOnly(M'), T2, po) ' '`] '\n .
   ceq processRedThCommands(M, (':def_=`:cvvs`[_`][T, T'], TL), P, V, MACS, PO, VS, SIM) =
            QIL processRedThCommands(M, TL, P, V, MACS # M', Q - T2 . cvvs #, PO, VS, SIM)
    if Q := downQid(T) /\
       # M', Q - T2 # := parseTermMacro(P, Q, T') /\
-      QIL := '\n Q 'defined 'as ':cvvs ' '`[ ' metaPrettyPrint(M', T2, po) ' '`] '\n .
+      QIL := '\n Q 'defined 'as ':cvvs ' '`[ ' metaPrettyPrint(sigOnly(M'), T2, po) ' '`] '\n .
   ceq processRedThCommands(M, (':def_=`:cvsv`[_`][T, T'], TL), P, V, MACS, PO, VS, SIM) =
            QIL processRedThCommands(M, TL, P, V, MACS # M', Q - T2 . cvsv #, PO, VS, SIM)
    if Q := downQid(T) /\
       # M', Q - T2 # := parseTermMacro(P, Q, T') /\
-      QIL := '\n Q 'defined 'as ':cvsv ' '`[ ' metaPrettyPrint(M', T2, po) ' '`] '\n .
+      QIL := '\n Q 'defined 'as ':cvsv ' '`[ ' metaPrettyPrint(sigOnly(M'), T2, po) ' '`] '\n .
   ceq processRedThCommands(M, (':def_=`:cevss`[_`][T, T'], TL), P, V, MACS, PO, VS, SIM) =
            QIL processRedThCommands(M, TL, P, V, MACS # M', Q - T2 . cevss #, PO, VS, SIM)
    if Q := downQid(T) /\
       # M', Q - T2 # := parseTermMacro(P, Q, T') /\
-      QIL := '\n Q 'defined 'as ':cevss ' '`[ ' metaPrettyPrint(M', T2, po) ' '`] '\n .
+      QIL := '\n Q 'defined 'as ':cevss ' '`[ ' metaPrettyPrint(sigOnly(M'), T2, po) ' '`] '\n .
   ceq processRedThCommands(M, (':def_=`:cvs`[_`][T, T'], TL), P, V, MACS, PO, VS, SIM) =
            QIL processRedThCommands(M, TL, P, V, MACS # M', Q - T2 . cvs #, PO, VS, SIM)
    if Q := downQid(T) /\
       # M', Q - T2 # := parseTermMacro(P, Q, T') /\
       subsortUnaryBinaryOpConstraints(M', T2) /\
-      QIL := '\n Q 'defined 'as ':cvs ' '`[ ' metaPrettyPrint(M', T2, po) ' '`] '\n .
+      QIL := '\n Q 'defined 'as ':cvs ' '`[ ' metaPrettyPrint(sigOnly(M'), T2, po) ' '`] '\n .
   ceq processRedThCommands(M, (':def_=`:csv`[_`][T, T'], TL), P, V, MACS, PO, VS, SIM) =
            QIL processRedThCommands(M, TL, P, V, MACS # M', Q - T2 . csv #, PO, VS, SIM)
    if Q := downQid(T) /\
       # M', Q - T2 # := parseTermMacro(P, Q, T') /\
       subsortUnaryBinaryOpConstraints(M', T2) /\
-      QIL := '\n Q 'defined 'as ':csv ' '`[ ' metaPrettyPrint(M', T2, po) ' '`] '\n .
+      QIL := '\n Q 'defined 'as ':csv ' '`[ ' metaPrettyPrint(sigOnly(M'), T2, po) ' '`] '\n .
   ceq processRedThCommands(M, (':def_=`:csvs`[_`][T, T'], TL), P, V, MACS, PO, VS, SIM) =
            QIL processRedThCommands(M, TL, P, V, MACS # M', Q - T2 . csvs #, PO, VS, SIM)
    if Q := downQid(T) /\
       # M', Q - T2 # := parseTermMacro(P, Q, T') /\
       subsortUnaryBinaryOpConstraints(M', T2) /\
-      QIL := '\n Q 'defined 'as ':csvs ' '`[ ' metaPrettyPrint(M', T2, po) ' '`] '\n .
+      QIL := '\n Q 'defined 'as ':csvs ' '`[ ' metaPrettyPrint(sigOnly(M'), T2, po) ' '`] '\n .
   ceq processRedThCommands(M, (':show`proof`..@CafeInductiveComm@, TL), P, V, MACS, PO, VS, SIM) =
            QIL processRedThCommands(M, TL, P, V, MACS, PO, VS, SIM)
    if QIL := '\n 'Current 'goals: printGoals(P) .
@@ -281,7 +282,7 @@ fmod OPEN-CLOSE-PARSER is
  op evalRedCommand : Module Term VariableSet -> QidList .
  ceq evalRedCommand(M, T, VS) = QIL'
   if QIL := downQidList(T) /\
-     T' := getTerm(metaParse(M, VS, QIL, anyType)) /\
+     T' := getTerm(metaParse(sigOnly(M), VS, QIL, anyType)) /\
      T'' := addComments(getTerm(metaReduce(M, T'))) /\
      QIL' := evalRedCommandFinal(M, T'', T') .
 
@@ -314,7 +315,7 @@ fmod OPEN-CLOSE-PARSER is
   op evalApply : Module Qid ProofTree Variable Macros ProofOrder -> GoalRes .
   ceq evalApply(M, 'si, P, V, MACS, PO) = [P', PO', QIL]
    if [P', PO'] := applyInduction(P, V, PO) /\
-      QIL := '\n 'Induction 'applied 'on metaPrettyPrint(M, V, po) ':
+      QIL := '\n 'Induction 'applied 'on metaPrettyPrint(sigOnly(M), V, po) ':
              '\n 'New 'goal: printGoals(P') '\n .
   ceq evalApply(M, 'tc, P, V, MACS, PO) = [P', PO', QIL]
    if [P', PO'] := applyTC(P, PO) /\
@@ -404,8 +405,8 @@ fmod OPEN-CLOSE-PARSER is
   ceq getCtors(M, op Q : TyL -> Ty [ctor AtS] . ODS, Srt) = op Q : TyL -> Ty [ctor AtS] .
                                                             getCtors(M, ODS, Srt)
    if Ty =/= 'Universal /\
-      sameKind(M, Ty, Srt) /\
-      sortLeq(M, Ty, Srt) .
+      sameKind(sigOnly(M), Ty, Srt) /\
+      sortLeq(sigOnly(M), Ty, Srt) .
   eq getCtors(M, ODS, Srt) = none [owise] .
 
   ***(
@@ -447,7 +448,7 @@ fmod OPEN-CLOSE-PARSER is
    if V := downQid(T) /\
       Q := downQid(T') /\
       op Q : nil -> Ty [AtS] . ODS' := ODS /\
-      sameKind(M, Ty, getType(V)) /\
+      sameKind(sigOnly(M), Ty, getType(V)) /\
       C := qid(string(Q) + "." + string(Ty)) .
   ceq $procImpSub(M, ODS, (T, ''<-.Qid, T', '';.Qid, TL)) = V <- C ; $procImpSub(M, ODS, TL)
    if V := downQid(T) /\
@@ -555,7 +556,7 @@ fmod OPEN-CLOSE-PARSER is
   ceq buildVSS(M, Ty, St) = TL', TL
    if ODS := getExactCtors(M, Ty) /\
       TL := buildTermsCtors(ODS, "VSS") /\
-      SS := lesserSorts(M, Ty) /\
+      SS := lesserSorts(sigOnly(M), Ty) /\
       TL' := buildTermsOrFreshConst(M, SS, St + "Sub") .
 
   ***(
@@ -565,7 +566,7 @@ fmod OPEN-CLOSE-PARSER is
   ceq buildEVS(M, Ty, St) = combineEVS(TL, TL')
    if ODS := getExactCtors(M, Ty) /\
       TL := buildTermsCtors(ODS, St) /\
-      SS := lesserSorts(M, Ty) /\
+      SS := lesserSorts(sigOnly(M), Ty) /\
       TL' := buildTermsOrFreshConst(M, SS, St + "Sub") .
 
   ***(
@@ -582,7 +583,7 @@ fmod OPEN-CLOSE-PARSER is
   ceq buildESV(M, Ty, St) = combineESV(TL, TL')
    if ODS := getExactCtors(M, Ty) /\
       TL := buildTermsCtors(ODS, St) /\
-      SS := lesserSorts(M, Ty) /\
+      SS := lesserSorts(sigOnly(M), Ty) /\
       TL' := buildTermsOrFreshConst(M, SS, St + "Sub") .
 
   ***(
@@ -600,7 +601,7 @@ fmod OPEN-CLOSE-PARSER is
    if ODS := getExactCtors(M, Ty) /\
       TL := buildTermsCtors(ODS, St + "L") /\
       TL' := buildTermsCtors(ODS, St + "R") /\
-      SS := lesserSorts(M, Ty) /\
+      SS := lesserSorts(sigOnly(M), Ty) /\
       TL'' := buildTermsOrFreshConst(M, SS, St + "Sub") .
 
   ***(
@@ -730,12 +731,12 @@ fmod OPEN-CLOSE-PARSER is
                                           then # M, Q - T? #
                                           else parseTermMacro(M, Q, '__[TL])
                                           fi
-   if T? := getTerm(metaParse(M, downQidList('__[TL, '.]), anyType)) .
+   if T? := getTerm(metaParse(sigOnly(M), downQidList('__[TL, '.]), anyType)) .
   ceq parseTermMacro(M, Q, T) = if T? :: Term
                                 then # M, Q - T? #
                                 else mtMacros
                                 fi
-   if T? := getTerm(metaParse(M, downQidList(T), anyType)) [owise] .
+   if T? := getTerm(metaParse(sigOnly(M), downQidList(T), anyType)) [owise] .
 
   ************************************************************************************
   ****************************** SIMULTANEOUS INDUCTION ******************************
@@ -795,8 +796,8 @@ fmod OPEN-CLOSE-PARSER is
   eq $getConstsOfSort(M, Q[TL], Ty) = getConstsOfSort*(M, TL, Ty) .
   ceq $getConstsOfSort(M, C, Ty) = C
    if Ty' := getType(C) /\
-      sameKind(M, Ty', Ty) /\
-      sortLeq(M, Ty', Ty) .
+      sameKind(sigOnly(M), Ty', Ty) /\
+      sortLeq(sigOnly(M), Ty', Ty) .
   eq $getConstsOfSort(M, T, Ty) = empty [owise] .
 
   ***(
@@ -1362,26 +1363,26 @@ fmod OPEN-CLOSE-PARSER is
 
   op printEq : Module EquationSet -> QidList .
   eq printEq(M, eq T = T' [label(Q) nonexec] .) = 'eq ' '`[ Q ':nonexec '`] ':
-                                                      metaPrettyPrint(M, T, po) ' '=
-                                                      metaPrettyPrint(M, T', po) '. .
+                                                      metaPrettyPrint(sigOnly(M), T, po) ' '=
+                                                      metaPrettyPrint(sigOnly(M), T', po) '. .
   eq printEq(M, eq T = T' [label(Q)] .) = 'eq ' '`[ Q '`] ':
-                                              metaPrettyPrint(M, T, po) ' '=
-                                              metaPrettyPrint(M, T', po) '. .
+                                              metaPrettyPrint(sigOnly(M), T, po) ' '=
+                                              metaPrettyPrint(sigOnly(M), T', po) '. .
   eq printEq(M, eq T = T' [nonexec] .) = 'eq ' '`[ ':nonexec '`] ':
-                                             metaPrettyPrint(M, T, po) ' '=
-                                             metaPrettyPrint(M, T', po) '. .
+                                             metaPrettyPrint(sigOnly(M), T, po) ' '=
+                                             metaPrettyPrint(sigOnly(M), T', po) '. .
   eq printEq(M, eq T = T' [metadata(S) AtS] .) = printEq(M, eq T = T' [AtS] .) .
-  eq printEq(M, eq T = T' [none] .) = 'eq metaPrettyPrint(M, T, po) ' '=
-                                          metaPrettyPrint(M, T', po) '. .
+  eq printEq(M, eq T = T' [none] .) = 'eq metaPrettyPrint(sigOnly(M), T, po) ' '=
+                                          metaPrettyPrint(sigOnly(M), T', po) '. .
   eq printEq(M, ceq T = T' if COND [label(Q) nonexec] .) =
-                    'ceq ' '`[ Q ':nonexec '`] ': metaPrettyPrint(M, T, po) ' '=
-                                                 metaPrettyPrint(M, T', po) '. .
+                    'ceq ' '`[ Q ':nonexec '`] ': metaPrettyPrint(sigOnly(M), T, po) ' '=
+                                                 metaPrettyPrint(sigOnly(M), T', po) '. .
   eq printEq(M, ceq T = T' if COND [label(Q)] .) =
-                    'ceq ' '`[ Q '`] ': metaPrettyPrint(M, T, po) ' '=
-                                        metaPrettyPrint(M, T', po) '. .
+                    'ceq ' '`[ Q '`] ': metaPrettyPrint(sigOnly(M), T, po) ' '=
+                                        metaPrettyPrint(sigOnly(M), T', po) '. .
   eq printEq(M, ceq T = T' if COND [nonexec] .) =
-                    'ceq ' '`[ ':nonexec '`] ': metaPrettyPrint(M, T, po) ' '=
-                                                metaPrettyPrint(M, T', po) '. .
+                    'ceq ' '`[ ':nonexec '`] ': metaPrettyPrint(sigOnly(M), T, po) ' '=
+                                                metaPrettyPrint(sigOnly(M), T', po) '. .
 
   ************************************************************************************
   *********************************** INFER PROOF ************************************
@@ -1414,7 +1415,7 @@ fmod OPEN-CLOSE-PARSER is
       EqS := goalEqS(TL, Q, 0) /\
       P := | M, [nil, 'root, EqS, true, false], mtPT, 1 | /\
       [P', PO] := applyInduction(P, V, nil) /\
-      QIL := '\t ':ind 'on ' '`( metaPrettyPrint(M, V, po) '`) '\n '\n
+      QIL := '\t ':ind 'on ' '`( metaPrettyPrint(sigOnly(M), V, po) '`) '\n '\n
              '\t ':apply '`( 'si '`) '\n '\n
              developProof(P', PO, noScoreInfo, MACS) [print "Induction " V " Terms\n" TL] .
   eq inferWithGoalProof(M, Q, SIS, MACS) = '\n '\! '\r 'Error 'while
@@ -1475,7 +1476,7 @@ fmod OPEN-CLOSE-PARSER is
       M := getMod(P, NL) /\
       V := indRequired(SIS, M, T) /\
       [P', PO'] := applyInduction(P, V, NL y PO) /\
-      QIL := '\t ':ind 'on ' '`( metaPrettyPrint(M, V, po) '`) '\n '\n
+      QIL := '\t ':ind 'on ' '`( metaPrettyPrint(sigOnly(M), V, po) '`) '\n '\n
              '\t ':apply '`( 'si '`) '\n '\n [print "Induction"] .
   ceq developProof(P, NL y PO, SIS, MACS) = QIL developProof(P', PO', SIS, MACS)
    if eq T = 'true.Bool [AtS] . EqS := getGoal(P, NL) /\
@@ -1512,7 +1513,7 @@ fmod OPEN-CLOSE-PARSER is
       not tcRequired(T) /\
       [false, SIS] := redRequired(SIS, M, T) /\
       T1 := cesvRequired(SIS, M, T) /\
-      Ty := getType(metaNormalize(M, T1)) /\
+      Ty := getType(metaNormalize(sigOnly(M), T1)) /\
       | MACS', Q | := addNewMac(MACS, M, T1, csv) /\
       [P', PO'] := applyTermMacro(P, NL y PO, Q, T1, csv, Ty) /\
       QIL := printCESV(M, Q, T1) [print NL " Termino csv: " T1 "\n"] .
@@ -1528,7 +1529,7 @@ fmod OPEN-CLOSE-PARSER is
       [false, SIS] := redRequired(SIS, M, T) /\
       cesvRequired(SIS, M, T) == empty /\
       T1 := cevsRequired(SIS, M, T) /\
-      Ty := getType(metaNormalize(M, T1)) /\
+      Ty := getType(metaNormalize(sigOnly(M), T1)) /\
       | MACS', Q | := addNewMac(MACS, M, T1, cvs) /\
       [P', PO'] := applyTermMacro(P, NL y PO, Q, T1, cvs, Ty) /\
       QIL := printCEVS(M, Q, T1) [print NL " Termino cvs: " T1 "\n"] .
@@ -1545,7 +1546,7 @@ fmod OPEN-CLOSE-PARSER is
       cesvRequired(SIS, M, T) == empty /\
       cevsRequired(SIS, M, T) == empty /\
       T1 := csvsRequired(SIS, M, T) /\
-      Ty := getType(metaNormalize(M, T1)) /\
+      Ty := getType(metaNormalize(sigOnly(M), T1)) /\
       | MACS', Q | := addNewMac(MACS, M, T1, cvs) /\
       [P', PO'] := applyTermMacro(P, NL y PO, Q, T1, cvs, Ty) /\
       QIL := printCEVS(M, Q, T1) [print NL " Termino csvs: " T1 "\n"] .
@@ -1563,7 +1564,7 @@ fmod OPEN-CLOSE-PARSER is
       cevsRequired(SIS, M, T) == empty /\
       csvsRequired(SIS, M, T) == empty /\
       T1 := ctfTermRequired(SIS, M, T) /\
-      Ty := getType(metaNormalize(M, T1)) /\
+      Ty := getType(metaNormalize(sigOnly(M), T1)) /\
       | MACS', Q | := addNewMac(MACS, M, T1) /\
       [P', PO'] := applyTermMacro(P, NL y PO, Q, T1, Ty) /\
       QIL := printCtfTermComm(M, Q, T1) [print NL " Term case split " T1] .
@@ -1823,9 +1824,9 @@ fmod OPEN-CLOSE-PARSER is
                                               MACS', S, s(INDENT), 1, NL) /\
       QIL'' := indent(INDENT)
                if B
-               then '-- qid(S) ' '- ' metaPrettyPrint(M, T, po) ' '- 'Success '\n
+               then '-- qid(S) ' '- ' metaPrettyPrint(sigOnly(M), T, po) ' '- 'Success '\n
                else QILR '-- qid(S) '`, 'Try qid(string(N', 10)) '- '
-                    metaPrettyPrint(M, T, po) ' '- 'Failure '\n
+                    metaPrettyPrint(sigOnly(M), T, po) ' '- 'Failure '\n
                fi
                QIL QIL' [print "Case splitting true-false 1 applied " Eq " - " B] .
   ceq $tryCaseSplitting([M, T, s(N)], MACS, QILR, ([T', term] TPS), TPS', S, INDENT, N', NL) =
@@ -1846,9 +1847,9 @@ fmod OPEN-CLOSE-PARSER is
       EqS := getEqs(M) /\
       QIL'' := indent(INDENT)
                if B
-               then '-- qid(S) ' '- ' metaPrettyPrint(M, T, po) ' '- 'Success '\n
+               then '-- qid(S) ' '- ' metaPrettyPrint(sigOnly(M), T, po) ' '- 'Success '\n
                else QILR '-- qid(S) '`, 'Try qid(string(N', 10)) '- '
-                    metaPrettyPrint(M, T, po) ' '- 'Failure '\n
+                    metaPrettyPrint(sigOnly(M), T, po) ' '- 'Failure '\n
                fi
                QIL QIL' [print "Case splitting term applied " T' " - " B " " TPS " - " TPS'] .
   ***********
@@ -1868,9 +1869,9 @@ fmod OPEN-CLOSE-PARSER is
       EqS := getEqs(M') /\
       QIL'' := indent(INDENT)
                if B
-               then '-- qid(S) ' '- ' metaPrettyPrint(M, T, po) ' '- 'Success '\n
+               then '-- qid(S) ' '- ' metaPrettyPrint(sigOnly(M), T, po) ' '- 'Success '\n
                else QILR '-- qid(S) '`, 'Try qid(string(N', 10)) '- '
-                    metaPrettyPrint(M, T, po) ' '- 'Failure '\n
+                    metaPrettyPrint(sigOnly(M), T, po) ' '- 'Failure '\n
                fi
                QIL QIL' [print "Case splitting true-false 2 applied " Eq " - " B " - " TPS] .
   ceq $tryCaseSplitting([M, T, s(N)], MACS, QILR, mtTPS, ([T', term] TPS), S, INDENT, N', NL) =
@@ -1891,9 +1892,9 @@ fmod OPEN-CLOSE-PARSER is
       EqS := getEqs(M) /\
       QIL'' := indent(INDENT)
                if B
-               then '-- qid(S) ' '- ' metaPrettyPrint(M, T, po) ' '- 'Success '\n
+               then '-- qid(S) ' '- ' metaPrettyPrint(sigOnly(M), T, po) ' '- 'Success '\n
                else QILR '-- qid(S) '`, 'Try qid(string(N', 10)) '- '
-                    metaPrettyPrint(M, T, po) ' '- 'Failure '\n
+                    metaPrettyPrint(sigOnly(M), T, po) ' '- 'Failure '\n
                fi
                QIL QIL' [print "Case splitting term applied " T' " - " B] .
   ****************** CEVS *************
@@ -1903,7 +1904,7 @@ fmod OPEN-CLOSE-PARSER is
              else $tryCaseSplitting([M, T, s(N)], MACS, QIL'', TPS, TPS', S, INDENT, s(N'), NL)
              fi
    if | MACS', Q | := addNewMac(MACS, M, T') /\
-      Ty := getType(metaNormalize(M, T')) /\
+      Ty := getType(metaNormalize(sigOnly(M), T')) /\
       TL := buildEVS(M, Ty, "EVS" + natlist2string(NL)) /\
       TL' := joinConstantsEVS(TL, "EVS" + natlist2string(NL), 0) /\
       ML := createModules(M, T', TL') /\
@@ -1914,9 +1915,9 @@ fmod OPEN-CLOSE-PARSER is
       EqS := getEqs(M) /\
       QIL'' := indent(INDENT)
                if B
-               then '-- qid(S) ' '- ' metaPrettyPrint(M, T, po) ' '- 'Success '\n
+               then '-- qid(S) ' '- ' metaPrettyPrint(sigOnly(M), T, po) ' '- 'Success '\n
                else QILR '-- qid(S) '`, 'Try qid(string(N', 10)) '- '
-                    metaPrettyPrint(M, T, po) ' '- 'Failure '\n
+                    metaPrettyPrint(sigOnly(M), T, po) ' '- 'Failure '\n
                fi
                QIL QIL' [print "Case splitting cevs term applied " T' " - " B " - " TL'] .
   ceq $tryCaseSplitting([M, T, s(N)], MACS, QILR, mtTPS, ([T', cevs] TPS'), S, INDENT, N', NL) =
@@ -1925,7 +1926,7 @@ fmod OPEN-CLOSE-PARSER is
              else $tryCaseSplitting([M, T, s(N)], MACS, QIL'', mtTPS, TPS', S, INDENT, s(N'), NL)
              fi
    if | MACS', Q | := addNewMac(MACS, M, T') /\
-      Ty := getType(metaNormalize(M, T')) /\
+      Ty := getType(metaNormalize(sigOnly(M), T')) /\
       TL := buildEVS(M, Ty, "EVS" + natlist2string(NL)) /\
       TL' := joinConstantsEVS(TL, "EVS" + natlist2string(NL), 0) /\
       ML := createModules(M, T', TL') /\
@@ -1934,9 +1935,9 @@ fmod OPEN-CLOSE-PARSER is
       [QIL', MACS'', B] := tryCaseSplitting*(ITL, MACS', S, s(INDENT), 1, NL) /\
       QIL'' := indent(INDENT)
                if B
-               then '-- qid(S) ' '- ' metaPrettyPrint(M, T, po) ' '- 'Success '\n
+               then '-- qid(S) ' '- ' metaPrettyPrint(sigOnly(M), T, po) ' '- 'Success '\n
                else QILR '-- qid(S) '`, 'Try qid(string(N', 10)) '- '
-                    metaPrettyPrint(M, T, po) ' '- 'Failure '\n
+                    metaPrettyPrint(sigOnly(M), T, po) ' '- 'Failure '\n
                fi
                QIL QIL' [print "Case splitting cevs term applied " T' " - " B] .
   *** CESV
@@ -1946,7 +1947,7 @@ fmod OPEN-CLOSE-PARSER is
              else $tryCaseSplitting([M, T, s(N)], MACS, QIL'', TPS, TPS', S, INDENT, s(N'), NL)
              fi
    if | MACS', Q | := addNewMac(MACS, M, T') /\
-      Ty := getType(metaNormalize(M, T')) /\
+      Ty := getType(metaNormalize(sigOnly(M), T')) /\
       TL := buildESV(M, Ty, "ESV" + natlist2string(NL)) /\
       TL' := joinConstantsEVS(TL, "ESV" + natlist2string(NL), 0) /\
       ML := createModules(M, T', TL') /\
@@ -1957,9 +1958,9 @@ fmod OPEN-CLOSE-PARSER is
       EqS := getEqs(M) /\
       QIL'' := indent(INDENT)
                if B
-               then '-- qid(S) ' '- ' metaPrettyPrint(M, T, po) ' '- 'Success '\n
+               then '-- qid(S) ' '- ' metaPrettyPrint(sigOnly(M), T, po) ' '- 'Success '\n
                else QILR '-- qid(S) '`, 'Try qid(string(N', 10)) '- '
-                    metaPrettyPrint(M, T, po) ' '- 'Failure '\n
+                    metaPrettyPrint(sigOnly(M), T, po) ' '- 'Failure '\n
                fi
                QIL QIL' [print "Case splitting cevs term applied " T' " - " B " - " TL'] .
   ceq $tryCaseSplitting([M, T, s(N)], MACS, QILR, mtTPS, ([T', cesv] TPS'), S, INDENT, N', NL) =
@@ -1968,7 +1969,7 @@ fmod OPEN-CLOSE-PARSER is
              else $tryCaseSplitting([M, T, s(N)], MACS, QIL'', mtTPS, TPS', S, INDENT, s(N'), NL)
              fi
    if | MACS', Q | := addNewMac(MACS, M, T') /\
-      Ty := getType(metaNormalize(M, T')) /\
+      Ty := getType(metaNormalize(sigOnly(M), T')) /\
       TL := buildESV(M, Ty, "ESV" + natlist2string(NL)) /\
       TL' := joinConstantsESV(TL, "ESV" + natlist2string(NL), 0) /\
       ML := createModules(M, T', TL') /\
@@ -1977,9 +1978,9 @@ fmod OPEN-CLOSE-PARSER is
       [QIL', MACS'', B] := tryCaseSplitting*(ITL, MACS', S, s(INDENT), 1, NL) /\
       QIL'' := indent(INDENT)
                if B
-               then '-- qid(S) ' '- ' metaPrettyPrint(M, T, po) ' '- 'Success '\n
+               then '-- qid(S) ' '- ' metaPrettyPrint(sigOnly(M), T, po) ' '- 'Success '\n
                else QILR '-- qid(S) '`, 'Try qid(string(N', 10)) '- '
-                    metaPrettyPrint(M, T, po) ' '- 'Failure '\n
+                    metaPrettyPrint(sigOnly(M), T, po) ' '- 'Failure '\n
                fi
                QIL QIL' [print "Case splitting cevs term applied " T' " - " B] .
 
@@ -2790,7 +2791,7 @@ and \verb"sizeTL" just computes the size of a list of terms:
   ***(
    Function that uses implications in order to generate new case splittings.
   )
-  op tryImplication : Module Term TermList -> ImpTryRes .
+  op tryImplication : Module Term TermList -> ImpTryRes [memo] .
   eq tryImplication(M, T, TL) = tryImplication(M, T, TL, extraImpLevels) .
 
   op tryImplication : Module Term TermList Nat -> ImpTryRes .
@@ -3005,14 +3006,14 @@ and \verb"sizeTL" just computes the size of a list of terms:
   ---                                redForgotten                                   ---
   -------------------------------------------------------------------------------------
 
-  op redForgotten : Module Term -> Bool .
+  op redForgotten : Module Term -> Bool [memo] .
   eq redForgotten(M, T) = getTerm(metaReduce(M, T)) == 'true.Bool .
 
   -------------------------------------------------------------------------------------
   ---                                 indRequired                                   ---
   -------------------------------------------------------------------------------------
 
-  op indRequired : ScoreInfoSet Module Term -> TermList .
+  op indRequired : ScoreInfoSet Module Term -> TermList [memo] .
   ceq indRequired(SIS, M, T) = V
    if SIS =/= noScoreInfo /\
       TrS := getVars(T) /\
@@ -3030,7 +3031,7 @@ and \verb"sizeTL" just computes the size of a list of terms:
   ---                              cevsTermRequired                                 ---
   -------------------------------------------------------------------------------------
 
-  op cevsRequired : ScoreInfoSet Module Term -> TermList .
+  op cevsRequired : ScoreInfoSet Module Term -> TermList [memo] .
   ceq cevsRequired(SIS, M, T) = $cevsRequired(SIS1, SIS2, M, T, 2)
    if [SIS1, SIS2] := divideByExecEqs(SIS, 1) .
   op $cevsRequired : ScoreInfoSet ScoreInfoSet Module Term Nat -> TermList .
@@ -3085,7 +3086,7 @@ and \verb"sizeTL" just computes the size of a list of terms:
    if op Q : Ty1 Ty2 -> Ty [ctor assoc AtS] . ODS := getOps(M) /\
       Ty' := getType(metaReduce(M, T)) /\
       Ty' =/= Ty1 /\
-      sortLeq(M, Ty', Ty1) /\
+      sortLeq(sigOnly(M), Ty', Ty1) /\
       getType(metaReduce(M, T')) == Ty2 .
   eq checkTermCEVS(M, T) = false [owise] .
 
@@ -3093,7 +3094,7 @@ and \verb"sizeTL" just computes the size of a list of terms:
   ---                              csvsTermRequired                                 ---
   -------------------------------------------------------------------------------------
 
-  op csvsRequired : ScoreInfoSet Module Term -> TermList .
+  op csvsRequired : ScoreInfoSet Module Term -> TermList [memo] .
   ceq csvsRequired(SIS, M, T) = $csvsRequired(SIS1, SIS2, M, T, 2)
    if [SIS1, SIS2] := divideByExecEqs(SIS, 1) .
   op $csvsRequired : ScoreInfoSet ScoreInfoSet Module Term Nat -> TermList .
@@ -3146,7 +3147,7 @@ and \verb"sizeTL" just computes the size of a list of terms:
    if op Q : Ty1 Ty2 -> Ty [ctor assoc AtS] . ODS := getOps(M) /\
       Ty' := getType(metaReduce(M, T')) /\
       Ty' =/= Ty1 /\
-      sortLeq(M, Ty', Ty1) /\
+      sortLeq(sigOnly(M), Ty', Ty1) /\
       getType(metaReduce(M, T)) == Ty2 /\
       getType(metaReduce(M, T'')) == Ty2 .
   eq checkTermCSVS(M, T) = false [owise] .
@@ -3155,7 +3156,7 @@ and \verb"sizeTL" just computes the size of a list of terms:
   ---                              cesvTermRequired                                 ---
   -------------------------------------------------------------------------------------
 
-  op cesvRequired : ScoreInfoSet Module Term -> TermList .
+  op cesvRequired : ScoreInfoSet Module Term -> TermList [memo] .
   ceq cesvRequired(SIS, M, T) = $cesvRequired(SIS1, SIS2, M, T, 2)
    if [SIS1, SIS2] := divideByExecEqs(SIS, 1) .
 
@@ -3210,7 +3211,7 @@ and \verb"sizeTL" just computes the size of a list of terms:
       Ty1 == getType(metaReduce(M, T)) /\
       Ty' := getType(metaReduce(M, T')) /\
       Ty' =/= Ty2 /\
-      sortLeq(M, Ty', Ty2) .
+      sortLeq(sigOnly(M), Ty', Ty2) .
   eq checkTermCESV(M, T) = false [owise] .
 
   -------------------------------------------------------------------------------------
@@ -3242,7 +3243,7 @@ and \verb"sizeTL" just computes the size of a list of terms:
   ---                              ctfTermRequired                                 ---
   ------------------------------------------------------------------------------------
 
-  op ctfTermRequired : ScoreInfoSet Module Term -> TermList .
+  op ctfTermRequired : ScoreInfoSet Module Term -> TermList [memo] .
   ceq ctfTermRequired(SIS, M, T) = $ctfTermRequired(SIS1, SIS2, M, T, 2)
    if [SIS1, SIS2] := divideByExecEqs(SIS, 1) .
 
@@ -3343,7 +3344,7 @@ and \verb"sizeTL" just computes the size of a list of terms:
   ---                                ctfRequired                                   ---
   ------------------------------------------------------------------------------------
 
-  op ctfRequired : ScoreInfoSet Module Term -> EquationSet .
+  op ctfRequired : ScoreInfoSet Module Term -> EquationSet [memo] .
   ceq ctfRequired(SIS, M, T) = $ctfRequired(SIS1, SIS2, M, T, 2)
    if [SIS1, SIS2] := divideByExecEqs(SIS, 1) .
 
@@ -3415,7 +3416,7 @@ and \verb"sizeTL" just computes the size of a list of terms:
   op noImpRequired : -> ImpRequiredPair [ctor] .
   op |_,_| : Qid Substitution -> ImpRequiredPair [ctor] .
 
-  op impRequired : ScoreInfoSet Module Term -> ImpRequiredPair .
+  op impRequired : ScoreInfoSet Module Term -> ImpRequiredPair [memo] .
   ceq impRequired($ M, M', (TL, '_implies_[T1, T2], TL') $ SIS, M'', T) = | Q, none |
    if CS := getSub(M, T2, M'', T) /\
       *** Same premises
@@ -3476,7 +3477,7 @@ and \verb"sizeTL" just computes the size of a list of terms:
   sort RedReqRes .
   op [_,_] : Bool ScoreInfoSet -> RedReqRes [ctor] .
 
-  op redRequired : ScoreInfoSet Module Term -> RedReqRes .
+  op redRequired : ScoreInfoSet Module Term -> RedReqRes [memo] .
   ceq redRequired($ M, M', (TL, T, TL') $ SIS, M'', T') = [true, SIS2]
    if CS := getSub(M, T, M'', T') /\
       *** Same premises
@@ -3715,7 +3716,7 @@ and \verb"sizeTL" just computes the size of a list of terms:
    if not isCtor(M, C) /\
       not isCtor(M, C') /\
       Ty := getType(C) /\
-      sameKind(M, Ty, getType(C')) /\
+      sameKind(sigOnly(M), Ty, getType(C')) /\
       V := qid(substr(string(Ty), 0, 1) + ":" + string(Ty)) .
   ceq unifyGoal(M, Q[TL], Q[TL']) = Q[TL'']
    if TL'' := unifyGoal*(M, TL, TL') .
@@ -3749,7 +3750,7 @@ and \verb"sizeTL" just computes the size of a list of terms:
   eq printGoals(M, empty, Q, N) = nil .
   ceq printGoals(M, (T, TL), Q, N) =
           '\t '\t 'eq ' '`[ Q' ':nonexec '`] ' ':
-                                 metaPrettyPrint(M, T, po) ' '= 'true '. '\n
+                                 metaPrettyPrint(sigOnly(M), T, po) ' '= 'true '. '\n
           printGoals(M, TL, Q, s(N))
    if Q' := if N == 0
             then Q
@@ -3969,36 +3970,36 @@ and \verb"sizeTL" just computes the size of a list of terms:
 
   op printCtfComm : Module Qid Equation -> QidList .
   eq printCtfComm(M, Q, eq T = T' [AtS] .) = '\t ':def Q '= ':ctf ' '`{ 'eq
-                                             metaPrettyPrint(M, T, po) ' '=
-                                             metaPrettyPrint(M, T', po) '. '`} '\n '\n
+                                             metaPrettyPrint(sigOnly(M), T, po) ' '=
+                                             metaPrettyPrint(sigOnly(M), T', po) '. '`} '\n '\n
                                              '\t ':apply '`( Q '`) '\n '\n .
 
   op printCtfTermComm : Module Qid Term -> QidList .
   eq printCtfTermComm(M, Q, T) = '\t ':def Q '= ':ctf ' '`[
-                                 metaPrettyPrint(M, T, po) ' '. '`] '\n '\n
+                                 metaPrettyPrint(sigOnly(M), T, po) ' '. '`] '\n '\n
                                  '\t ':apply '`( Q '`) '\n '\n .
 
   op printCtfComm : Module Qid Equation Nat -> QidList .
   eq printCtfComm(M, Q, eq T = T' [AtS] ., INDENT) =
                                  indent(INDENT) ':def Q '= ':ctf ' '`{ 'eq
-                                 metaPrettyPrint(M, T, po) ' '=
-                                 metaPrettyPrint(M, T', po) '. '`} '\n '\n
+                                 metaPrettyPrint(sigOnly(M), T, po) ' '=
+                                 metaPrettyPrint(sigOnly(M), T', po) '. '`} '\n '\n
                                  indent(INDENT) ':apply '`( Q '`) '\n '\n .
 
   op printCtfTermComm : Module Qid Term Nat -> QidList .
   eq printCtfTermComm(M, Q, T, INDENT) =
                                  indent(INDENT) ':def Q '= ':ctf ' '`[
-                                 metaPrettyPrint(M, T, po) ' '. '`] '\n '\n
+                                 metaPrettyPrint(sigOnly(M), T, po) ' '. '`] '\n '\n
                                  indent(INDENT) ':apply '`( Q '`) '\n '\n .
 
   op printCEVS : Module Qid Term -> QidList .
   eq printCEVS(M, Q, T) = '\t ':def Q '= ':cvs ' '`[
-                          metaPrettyPrint(M, T, po) ' '. '`] '\n '\n
+                          metaPrettyPrint(sigOnly(M), T, po) ' '. '`] '\n '\n
                           '\t ':apply '`( Q '`) '\n '\n .
 
   op printCESV : Module Qid Term -> QidList .
   eq printCESV(M, Q, T) = '\t ':def Q '= ':csv ' '`[
-                          metaPrettyPrint(M, T, po) ' '. '`] '\n '\n
+                          metaPrettyPrint(sigOnly(M), T, po) ' '. '`] '\n '\n
                           '\t ':apply '`( Q '`) '\n '\n .
 
   ***********************************************************************************
@@ -4125,8 +4126,8 @@ and \verb"sizeTL" just computes the size of a list of terms:
                                 parseVars*(TL, Srt) .
 
   op printRedRes : Module Term Term Type -> QidList .
-  eq printRedRes(M, T, T', Ty) = '\n 'reduce metaPrettyPrint(M, T, po) '. '\n
-                                 '\g '\! 'Result: '\o metaPrettyPrint(M, T', po) ': Ty
+  eq printRedRes(M, T, T', Ty) = '\n 'reduce metaPrettyPrint(sigOnly(M), T, po) '. '\n
+                                 '\g '\! 'Result: '\o metaPrettyPrint(sigOnly(M), T', po) ': Ty
                                  '\n .
 
   op getHypotheses : Module -> TermList [memo] .

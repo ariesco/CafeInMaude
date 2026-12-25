@@ -1,3 +1,30 @@
+***(
+ SIG-ONLY: metaParse and metaPrettyPrint only need the signature of a module.
+ Removing equations and rules gives a module that is much cheaper to compile
+ at the metalevel and that is shared (same metamodule cache entry) by all the
+ goals with the same signature, which differ only in their hypotheses.
+)
+fmod SIG-ONLY is
+ pr META-LEVEL .
+
+ var H : Header .
+ var IL : ImportList .
+ var SS : SortSet .
+ var SSDS : SubsortDeclSet .
+ var ODS : OpDeclSet .
+ var MAS : MembAxSet .
+ var EqS : EquationSet .
+ var RS : RuleSet .
+ var M : Module .
+
+ op sigOnly : Module -> Module .
+ eq sigOnly(fmod H is IL sorts SS . SSDS ODS MAS EqS endfm) = fmod H is IL sorts SS . SSDS ODS MAS none endfm .
+ eq sigOnly(mod H is IL sorts SS . SSDS ODS MAS EqS RS endm) = mod H is IL sorts SS . SSDS ODS MAS none none endm .
+ eq sigOnly(fth H is IL sorts SS . SSDS ODS MAS EqS endfth) = fth H is IL sorts SS . SSDS ODS MAS none endfth .
+ eq sigOnly(th H is IL sorts SS . SSDS ODS MAS EqS RS endth) = th H is IL sorts SS . SSDS ODS MAS none none endth .
+ eq sigOnly(M) = M [owise] .
+endfm
+
 fmod GOAL is
  pr META-LEVEL .
 
@@ -147,6 +174,7 @@ fmod MACROS is
 endfm
 
 fmod CITP-AUX is
+  pr SIG-ONLY .
   pr MOVE-DOWN .
   pr MACROS .
   pr GOAL .
@@ -229,8 +257,8 @@ fmod CITP-AUX is
 
   op parseEqMacro : Module Qid Term -> Macros .
   ceq parseEqMacro(M, Q, 'eq_=_.['CafeBubble[T],'CafeBubble[T']]) = # M, Q - Eq #
-   if {T1, Ty} := metaParse(M, downQidList(T), anyType) /\
-      T2 := getTerm(metaParse(M, downQidList(T'), Ty)) /\
+   if {T1, Ty} := metaParse(sigOnly(M), downQidList(T), anyType) /\
+      T2 := getTerm(metaParse(sigOnly(M), downQidList(T'), Ty)) /\
       Eq := eq T1 = T2 [none] . .
   eq parseEqMacro(M, Q, T) = mtMacros [owise] .
 

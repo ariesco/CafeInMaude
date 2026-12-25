@@ -3,6 +3,7 @@
  It defines functions for checking whether the command is a search predicate, for parsing it, and for solving it.
 )
 fmod SEARCH_PREDICATE is
+  pr SIG-ONLY .
   pr META-LEVEL .
   pr TERMSET .
   pr CONVERSION .
@@ -761,22 +762,22 @@ fmod SEARCH_PREDICATE is
   op printTerm : Module Term Term Term Nat Substitution -> QidList .
   ceq printTerm(M, INI, FIN, INFO, N, SB) =
       '\n '\b 'Solution qid(string(s(N), 10)) ': '\o
-      '\n '\! 'Initial 'term: '\o metaPrettyPrint(M, INI, po)
-      '\n '\! 'Final 'term: '\o metaPrettyPrint(M, FIN, po)
-      '\n '\! 'Info 'term: '\o metaPrettyPrint(M, T, po)
+      '\n '\! 'Initial 'term: '\o metaPrettyPrint(sigOnly(M), INI, po)
+      '\n '\! 'Final 'term: '\o metaPrettyPrint(sigOnly(M), FIN, po)
+      '\n '\! 'Info 'term: '\o metaPrettyPrint(sigOnly(M), T, po)
       '\n '\! 'Substitution: '\o printSubstitution(M, SB)
    if INFO =/= noInfo /\
       T := applySubstitution(INFO, SB) .
   eq printTerm(M, INI, FIN, noInfo, N, SB) =
      '\n '\b 'Solution qid(string(s(N), 10)) ': '\o
-     '\n '\! 'Initial 'term: '\o metaPrettyPrint(M, INI, po)
-     '\n '\! 'Final 'term: '\o metaPrettyPrint(M, FIN, po)
+     '\n '\! 'Initial 'term: '\o metaPrettyPrint(sigOnly(M), INI, po)
+     '\n '\! 'Final 'term: '\o metaPrettyPrint(sigOnly(M), FIN, po)
      '\n '\! 'Substitution: '\o printSubstitution(M, SB) .
 
   op printSubstitution : Module Substitution -> QidList .
   eq printSubstitution(M, none) = nil .
-  eq printSubstitution(M, (V <- T) ; SB) = '\n metaPrettyPrint(M, V, po) '<-
-                                           metaPrettyPrint(M, T, po)
+  eq printSubstitution(M, (V <- T) ; SB) = '\n metaPrettyPrint(sigOnly(M), V, po) '<-
+                                           metaPrettyPrint(sigOnly(M), T, po)
                                            printSubstitution(M, SB) .
 
   op applySubstitution : Term Substitution -> Term .
@@ -952,23 +953,23 @@ fmod SEARCH_PREDICATE is
            '\n printRule(M, L, R, TCOND)
            '\n ' ' ' ' '`{ ' printSubs(M, SB) '`, ' printSubs(M, SB') '`, '
                          printSubs(M, SB'') '`}
-           '\n ' ' ' '--> metaPrettyPrint(M, INFO, po)
+           '\n ' ' ' '--> metaPrettyPrint(sigOnly(M), INFO, po)
            '\n .
 
   op printRule : Module Term Term Term -> QidList .
   eq printRule(M, L, R, 'true.Bool) =
-           '=> 'trans metaPrettyPrint(M, L, po) '=> metaPrettyPrint(M, R, po) .
+           '=> 'trans metaPrettyPrint(sigOnly(M), L, po) '=> metaPrettyPrint(sigOnly(M), R, po) .
   eq printRule(M, L, R, TCOND) =
-           '=> 'ctrans metaPrettyPrint(M, L, po) '=> metaPrettyPrint(M, R, po)
-           '\n ' ' ' 'if metaPrettyPrint(M, TCOND, po) [owise] .
+           '=> 'ctrans metaPrettyPrint(sigOnly(M), L, po) '=> metaPrettyPrint(sigOnly(M), R, po)
+           '\n ' ' ' 'if metaPrettyPrint(sigOnly(M), TCOND, po) [owise] .
 
   op printSubs : Module Substitution -> QidList .
   eq printSubs(M, none) = 'NIL '|-> 'NIL .
   eq printSubs(M, SB) = printSubsAux(M, SB) [owise] .
 
   op printSubsAux : Module Substitution -> QidList .
-  eq printSubsAux(M, (V <- T) ; SB) = metaPrettyPrint(M, V, po) '|->
-                                      metaPrettyPrint(M, T, po)
+  eq printSubsAux(M, (V <- T) ; SB) = metaPrettyPrint(sigOnly(M), V, po) '|->
+                                      metaPrettyPrint(sigOnly(M), T, po)
                                       if SB =/= none
                                       then '; printSubsAux(M, SB)
                                       else nil
@@ -976,10 +977,10 @@ fmod SEARCH_PREDICATE is
 
   op printNewTerm : Module Term Nat Substitution Substitution Substitution Term -> QidList .
   eq printNewTerm(M, T, N, SB, SB', SB'', INFO) =
-        '\n '** 'Found ' '`[ 'state qid(string(N, 10)) '`] ' metaPrettyPrint(M, T, po)
+        '\n '** 'Found ' '`[ 'state qid(string(N, 10)) '`] ' metaPrettyPrint(sigOnly(M), T, po)
         '\n ' ' ' ' '`{ ' printSubs(M, SB) '`, ' printSubs(M, SB') '`, '
                       printSubs(M, SB'') '`}
-        '\n ' ' ' '--> metaPrettyPrint(M, INFO, po) '\n  .
+        '\n ' ' ' '--> metaPrettyPrint(sigOnly(M), INFO, po) '\n  .
 
   ********************************************************************************
   ************************************* myRed ************************************
@@ -1027,7 +1028,7 @@ fmod SEARCH_PREDICATE is
   op myRedTop : Module EquationSet Term ~> SearchInfoPair .
   ceq myRedTop(M, Eq EqS, T) = | reduce(M, addComments(R')), QIL |
    if {L, R, COND} := getEqParts(Eq) /\
-      sameKind(M, type(M, L), type(M, T)) /\
+      sameKind(sigOnly(M), type(M, L), type(M, T)) /\
       SB := metaMatch(M, L, T, nil, 0) /\
       not owise?(Eq) /\
       | true, QIL, SB' | := evalCond(M, applySubstitutionCond(COND, SB)) /\
@@ -1039,7 +1040,7 @@ fmod SEARCH_PREDICATE is
   ceq myRedTopWithOwise(M, Eq EqS, T) = | addComments(R'), QIL |
    if owise?(Eq) /\
       {L, R, COND} := getEqParts(Eq) /\
-      sameKind(M, type(M, L), type(M, T)) /\
+      sameKind(sigOnly(M), type(M, L), type(M, T)) /\
       SB := metaMatch(M, L, T, nil, 0) /\
       | true, QIL, SB' | := evalCond(M, applySubstitutionCond(COND, SB)) /\
       R' := applySubstitution(R, SB ; SB') .
@@ -1117,7 +1118,7 @@ fmod SEARCH_PREDICATE is
       noMatch := metaMatch(M, T', T1, nil, 0) .
   ceq evalCond(M, T : Ty /\ COND) = | B, QIL QIL', SB |
    if | T1, QIL | := myRed(M, T) /\
-      sortLeq(M, type(M, T1), Ty) /\
+      sortLeq(sigOnly(M), type(M, T1), Ty) /\
       | B, QIL', SB | := evalCond(M, COND) .
 
   ********************************************************************************
@@ -1164,7 +1165,7 @@ fmod SEARCH_PREDICATE is
   ************************************* normal ************************************
   *********************************************************************************
   op normal : Module Term ~> Term .
-  eq normal(M, T) = getTerm(metaNormalize(M, T)) .
+  eq normal(M, T) = getTerm(metaNormalize(sigOnly(M), T)) .
 
   *********************************************************************************
   ************************************* reduce ************************************
