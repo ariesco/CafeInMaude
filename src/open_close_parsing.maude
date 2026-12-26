@@ -2731,6 +2731,9 @@ and \verb"sizeTL" just computes the size of a list of terms:
   )
   op preSubstitution : Module Term Term ~> SbSet .
   eq preSubstitution(M, T, T') = preSubstitution(M, T, T', 0) .
+  op preSubstitution : Module Term Term Bool ~> SbSet .
+  eq preSubstitution(M, T, T', false) = preSubstitution(M, T, T', 0) .
+  eq preSubstitution(M, T, T', true) = preSubstitution(M, T, T', 0) + atomSubs(M, T, T') .
 
   op preSubstitution : Module Term Term Nat ~> SbSet .
   ceq preSubstitution(M, T, T', N) = SB +
@@ -2740,6 +2743,37 @@ and \verb"sizeTL" just computes the size of a list of terms:
                                      fi
    if TrS := getEquals(reduce(M, '_implies_[T, T'])) /\
       SB := traverseEquals(M, TrS, N, none) .
+
+  ***(
+   Substitutions that match an atom of the lemma (other than an equality) with an atom of
+   the goal without variables, e.g. a message of the lemma in the network with a message
+   of the goal in the network.
+  )
+  op atomSubs : Module Term Term -> SbSet .
+  eq atomSubs(M, T, T') = atomSubs*(M, boolAtoms(reduce(M, T)), boolAtoms(reduce(M, T'))) .
+  op atomSubs* : Module TermList TermList -> SbSet .
+  eq atomSubs*(M, empty, TL) = mtSBS .
+  eq SB + SB = SB .
+  eq atomSubs*(M, (T, TL), TL') =
+       (if hasVars(T) then atomSubs**(M, T, TL') else mtSBS fi) + atomSubs*(M, TL, TL') .
+  op atomSubs** : Module Term TermList -> SbSet .
+  eq atomSubs**(M, T, empty) = mtSBS .
+  eq atomSubs**(M, T, (T', TL)) =
+       (if not hasVars(T') and-then metaMatch(M, T, T', nil, 0) :: Substitution
+        then metaMatch(M, T, T', nil, 0) else mtSBS fi) + atomSubs**(M, T, TL) .
+  op boolAtoms : Term -> TermList .
+  op boolAtoms* : TermList -> TermList .
+  eq boolAtoms('_and_[TL]) = boolAtoms*(TL) .
+  eq boolAtoms('_or_[TL]) = boolAtoms*(TL) .
+  eq boolAtoms('_xor_[TL]) = boolAtoms*(TL) .
+  eq boolAtoms('_implies_[TL]) = boolAtoms*(TL) .
+  eq boolAtoms('not_[TL]) = boolAtoms*(TL) .
+  eq boolAtoms('_=_[TL]) = empty .
+  eq boolAtoms('true.Bool) = empty .
+  eq boolAtoms('false.Bool) = empty .
+  eq boolAtoms(T) = T [owise] .
+  eq boolAtoms*(empty) = empty .
+  eq boolAtoms*((T, TL)) = boolAtoms(T), boolAtoms*(TL) .
 
   ***(
    Function that traverses all equalities looking for substitutions.
@@ -2826,7 +2860,7 @@ and \verb"sizeTL" just computes the size of a list of terms:
                                     then [IP, true]
                                     else $tryImplication(M, '_implies_[T', Q[TL]],
                                                          (TL1, Q[TL'], TL2),
-                                                         (TL1, Q[TL'], TL2), IP, N)
+                                                         (TL1, Q[TL'], TL2), IP, N, false)
                                     fi
    if SB := basicSB*(TL', TL) /\
       T' := substitute(Q[TL'], SB) /\
@@ -2835,26 +2869,32 @@ and \verb"sizeTL" just computes the size of a list of terms:
       IP := [T', Q', SB] .
 
   *** No hypothesis with the same head as the goal (e.g. a goal proven without induction,
-  *** or a base case): the lemmas are tried directly on the goal.
-  eq tryImplication(M, T, TL, N) = $tryImplication(M, T, TL, TL, nilIPL, N) [owise] .
+  *** or a base case): the lemmas are tried directly on the goal, first as above and then
+  *** with the extended search, which can chain several lemmas.
+  ceq tryImplication(M, T, TL, N) =
+        if B then [IPL, true] else $tryImplication(M, T, TL, TL, nilIPL, extraImpLevelsNoInd, true) fi
+   if [IPL, B] := $tryImplication(M, T, TL, TL, nilIPL, N, false) [owise] .
 
-  op $tryImplication : Module Term TermList TermList ImpPairList Nat -> ImpTryRes .
-  eq $tryImplication(M, T, empty, TL, IPL', N) = [nilIPL, false] .
-  eq $tryImplication(M, T, TL, TL', IPL', 0) = [nilIPL, false] .
-  ceq $tryImplication(M, T, (T', TL), TL', IPL', s(0)) = [IPL' [T'', Q, SB'], true]
-   if (SB + SBS) := preSubstitution(M, T', T) /\
+  *** The Boolean says whether the extended search is used: substitutions obtained by
+  *** matching the atoms of the lemma with those of the goal (besides equalities).
+  op $tryImplication : Module Term TermList TermList ImpPairList Nat Bool -> ImpTryRes .
+  eq $tryImplication(M, T, empty, TL, IPL', N, B) = [nilIPL, false] .
+  eq $tryImplication(M, T, TL, TL', IPL', 0, B) = [nilIPL, false] .
+  ceq $tryImplication(M, T, (T', TL), TL', IPL', s(N), B) = [IPL' [T'', Q, SB'], true]
+   if (SB + SBS) := preSubstitution(M, T', T, B) /\
       T1 := substitute(T', SB) /\
       numVars(T1) <= numInstVars /\
       [T'', SB', Q] TSPS := allIns(M, [T1, SB, getLabel(M, T')]) /\
       reduce(M, '_implies_[T'', T]) == 'true.Bool .
-  *** The first lemma is applied first, and the second one proves the implication obtained.
-  ceq $tryImplication(M, T, (T', TL), TL', IPL', s(s(N))) = [IPL, true]
-   if (SB + SBS) := preSubstitution(M, T', T) /\
+  *** several lemmas: the implications found in the recursive call are kept
+  ceq $tryImplication(M, T, (T', TL), TL', IPL', s(s(N)), B) = [IPL, true]
+   if (SB + SBS) := preSubstitution(M, T', T, B) /\
       T1 := substitute(T', SB) /\
       numVars(T1) <= numInstVars /\
       [T'', SB', Q] TSPS := allIns(M, [T1, SB, getLabel(M, T')]) /\
-      [IPL, true] := $tryImplication(M, '_implies_[T'', T], TL', TL', IPL' [T'', Q, SB'], s(N)) .
-  eq $tryImplication(M, T, (T', TL), TL', IPL', s(N)) = $tryImplication(M, T, TL, TL', IPL', s(N)) [owise] .
+      T'' =/= T /\
+      [IPL, true] := $tryImplication(M, '_implies_[T'', T], TL', TL', IPL' [T'', Q, SB'], s(N), B) .
+  eq $tryImplication(M, T, (T', TL), TL', IPL', s(N), B) = $tryImplication(M, T, TL, TL', IPL', s(N), B) [owise] .
 
   ***(
    Function that generates all possible instantiations.
@@ -3011,11 +3051,7 @@ and \verb"sizeTL" just computes the size of a list of terms:
              '\t ':apply ' '`( 'rd '`) '\n '\n .
   eq printImpCom([T, Q, SB] IPL) =
              '\t '-- 'The 'corresponding 'proof 'score 'was 'not 'present. '\n
-             if SB == none
-             then '\t ':imp ' '`[ Q '`] ' '. '\n '\n
-             else '\t ':imp ' '`[ Q '`] ' 'by ' '`{ printSub(SB) '`} '\n '\n
-             fi
-             printImpCom(IPL) .
+             printImpCom([T, Q, SB] IPL, 1) .
 
   *** We assume it reduces the term to true, so the last command is a reduction.
   op printImpCom : ImpPairList String Nat -> QidList .
@@ -3722,10 +3758,16 @@ and \verb"sizeTL" just computes the size of a list of terms:
    Function that infers the goallist from the list of reductions.
   )
   op inferGoal : Module TermList -> TermList .
-  ceq inferGoal(M, (T, TL)) = T1, TL'
+  ceq inferGoal(M, (T, TL)) = T2, TL'
    if [T1, TL1] := $inferGoal(M, T, TL, empty) /\
+      T2 := unifyGoal(M, conclusion(T1), conclusion(T1)) /\
       TL' := inferGoal(M, TL1) .
   eq inferGoal(M, empty) = empty .
+
+  *** the conclusion of an implication (the premises are lemmas used in the proof score)
+  op conclusion : Term -> Term .
+  eq conclusion('_implies_[T, T']) = conclusion(T') .
+  eq conclusion(T) = T [owise] .
 
   ***(
    Function that splits the different goals.

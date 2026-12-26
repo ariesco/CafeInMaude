@@ -5,13 +5,16 @@
  in order to prove the subgoal.
  - extraImpLevels sets the number of extra implications (besides the current goal)
  that can be used generate case splittings.
+ - extraImpLevelsNoInd sets the number of lemmas that can be chained when there is no
+ induction hypothesis for the goal (e.g. goals proven only from other lemmas).
 )
 fmod PARAMETER-CONFIG is
   pr NAT .
 
-  ops numInstVars backtrackLevels extraImpLevels : -> Nat .
+  ops numInstVars backtrackLevels extraImpLevels extraImpLevelsNoInd : -> Nat .
 
   eq backtrackLevels = 6 .
   eq numInstVars = 2 .
   eq extraImpLevels = 1 .
+  eq extraImpLevelsNoInd = 3 .
 endfm

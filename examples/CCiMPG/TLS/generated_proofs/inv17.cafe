@@ -1,0 +1,18 @@
+
+:proven(inv3(P:Protocol, P1:Prin, P2:Prin, P3:Prin, R:Rand, R0:Rand, L:ListOfChoices, C:Choice, SI:Sid, SE:Secret))
+:proven(inv12(P:Protocol, P1:Prin, P2:Prin, P3:Prin, R:Rand, R0:Rand, L:ListOfChoices, C:Choice, SI:Sid, SE:Secret))
+:proven(inv13(P:Protocol, P1:Prin, P2:Prin, P3:Prin, R:Rand, R0:Rand, L:ListOfChoices, C:Choice, SI:Sid, SE:Secret, K:PubKey))
+:goal{
+eq [tls :nonexec] : inv17(P0:Protocol, P4:Prin, P3:Prin, P2:Prin, P1:Prin, P00:Prin, R:Rand, R0:Rand, L:ListOfChoices, C:Choice, S:Sid, S0:Secret, P:PubKey)  = true .
+}
+	:apply(tc)
+
+	-- The corresponding proof score was not present.
+	:imp [proven-goal2]  by {C:Choice <- C@Choice ; L:ListOfChoices <- L@ListOfChoices ; P1:Prin <- P4@Prin ; P2:Prin <- P3@Prin ; P3:Prin <- P00@Prin ; P:Protocol <- P0@Protocol ; R0:Rand <- R0@Rand ; R:Rand <- R@Rand ; SE:Secret <- S0@Secret ; SI:Sid <- S@Sid ;}
+
+	:imp [proven-goal0]  by {C:Choice <- C@Choice ; L:ListOfChoices <- L@ListOfChoices ; P1:Prin <- P4@Prin ; P2:Prin <- P3@Prin ; P3:Prin <- P2@Prin ; P:Protocol <- P0@Protocol ; R0:Rand <- R0@Rand ; R:Rand <- R@Rand ; SE:Secret <- S0@Secret ; SI:Sid <- S@Sid ;}
+
+	:imp [proven-goal1]  by {C:Choice <- C@Choice ; K:PubKey <- P@PubKey ; L:ListOfChoices <- L@ListOfChoices ; P1:Prin <- P4@Prin ; P2:Prin <- P3@Prin ; P3:Prin <- P1@Prin ; P:Protocol <- P0@Protocol ; R0:Rand <- R0@Rand ; R:Rand <- R@Rand ; SE:Secret <- S0@Secret ; SI:Sid <- S@Sid ;}
+
+	:apply (rd)
+
