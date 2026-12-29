@@ -234,10 +234,11 @@ mod CIMPG-IO is
   crl [getFlatOpen] :
       showingModule(cafeInMaude, MI, FLAT)
       < cafeInMaude : CIM | state: waitingFlat, preparsed: preOpen(M, IDS, TS, REDS, THCOMMS) RDB,
-                            mi: MI, topModule: TOP, scoreinfo: SIM, AtS >
-   => < cafeInMaude : CIM | state: write&parsingModule, preparsed: RDB, mi: MI, scoreinfo: SIM', AtS >
+                            mi: MI, topModule: TOP, scoreinfo: SIM, bounds: BD, AtS >
+   => < cafeInMaude : CIM | state: write&parsingModule, preparsed: RDB, mi: MI, scoreinfo: SIM', bounds: BD, AtS >
       write(stdout, cafeInMaude, printTokens(QIL))
-   if < SIM' | nil | QIL > := parseOpenEnv(TOP, FLAT, IDS, TS, REDS, THCOMMS, SIM) .
+   if < SIM' | nil | QIL > := parseOpenEnv(TOP, FLAT, IDS, TS, REDS, THCOMMS, SIM, BD) .
+  var BD : Bounds .
 
  ***                              ***
  ***          Premodules          ***

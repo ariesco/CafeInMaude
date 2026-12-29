@@ -8,6 +8,8 @@ fmod COMMANDS is
  op set-cores_. : @Token@ -> @Command@ [ctor] .
  op set-output_. : @Token@ -> @Command@ [ctor] .
  op set-backtrack-bound_. : @Token@ -> @Command@ [ctor] .
+ op set-bound__. : @Token@ @Token@ -> @Command@ [ctor] .
+ op show-bounds`. : -> @Command@ [ctor] .
  op :save-proof`. : -> @Command@ [ctor] .
  op :infer-proof_. : @Token@ -> @Command@ [ctor] .
  op :generate-proof_. : @Token@ -> @Command@ [ctor] .
@@ -48,7 +50,7 @@ fmod CafeBUBBLES is
                                             var vars op ops copen cview :goal :ind set-cores
                                             :apply :imp :def :id :proof :infer :show :desc
                                             set-output :save-proof :infer-proof :generate-proof
-                                            :sel :proven :help set-backtrack-bound :undo :check-eqs
+                                            :sel :proven :help set-backtrack-bound set-bound show-bounds :undo :check-eqs
                                             pred preds bop bops cq beq bceq bcq trns ctrns
                                             btrans bctrans btrns bctrns idem idempotent
                                             associative commutative))] .
@@ -64,7 +66,7 @@ fmod CafeBUBBLES is
                                             :proof :infer :show :desc set-cores
                                             set-output :save-proof :infer-proof
                                             :sel :generate-proof :proven copen
-                                            :help set-backtrack-bound :undo :check-eqs))] .
+                                            :help set-backtrack-bound set-bound show-bounds :undo :check-eqs))] .
 endfm
 
 ***(%

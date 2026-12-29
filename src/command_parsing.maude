@@ -118,18 +118,19 @@ mod CIMPA-COMMANDS-PROCESSING is
  ***(
   Function that creates the list of tasks for cores from the inductive cases.
  )
- op taskQueueForInductiveCases : ProofTree ProofOrder ScoreInfoSet Macros Nat -> TaskQueue .
- ceq taskQueueForInductiveCases(PT, NL y PO, SIS, MACS, BTL) = [NL, 'OPEN-CLOSE-PARSER, T]
-                                                          taskQueueForInductiveCases(PT, PO, SIS, MACS, BTL)
+ op taskQueueForInductiveCases : ProofTree ProofOrder ScoreInfoSet Macros Bounds -> TaskQueue .
+ ceq taskQueueForInductiveCases(PT, NL y PO, SIS, MACS, BD) = [NL, 'OPEN-CLOSE-PARSER, T]
+                                                          taskQueueForInductiveCases(PT, PO, SIS, MACS, BD)
   if SIS' := getSIS(PT, NL, SIS) /\
      PT' := selectGoal(PT, NL) /\
      MPT := upTerm(PT') /\
      MNL := upTerm(NL) /\
      MSIS := upTerm(SIS') /\
      MMACS := upTerm(MACS) /\
-     T := 'developProof[MPT, MNL, MSIS, MMACS, upTerm(BTL)] .
- eq taskQueueForInductiveCases(PT, finished, SIS, MACS, BTL) = mtTQueue .
+     T := 'developProof[MPT, MNL, MSIS, MMACS, upTerm(btl(BD)), upTerm(BD)] .
+ eq taskQueueForInductiveCases(PT, finished, SIS, MACS, BD) = mtTQueue .
  var BTL : Nat .
+ var BD : Bounds .
 
  ***(
   Function that adds a postfix for avoiding name clash.

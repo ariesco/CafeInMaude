@@ -2,6 +2,11 @@ load ../examples/CCiMPG/SCP/scp.cafe .
 
 set-cores 4 .
 
+-- Recommended configuration (with the default backtrack bound, 6, the inference takes hours)
+set-bound backtrack 5 .
+set-bound inst-vars 2 .
+set-bound imp-levels 1 .
+
 set-output ../examples/CCiMPG/SCP/scp-proof-generate.cafe .
 
 open SCP .
@@ -25,8 +30,8 @@ eof
 load ../examples/CCiMPG/SCP/commands_generate.cafe .
 
 Recommended configuration
-  eq backtrackLevels = 5 .
-  eq numInstVars = 2 .
-  eq extraImpLevels = 1 .
+  set-bound backtrack 5 .
+  set-bound inst-vars 2 .
+  set-bound imp-levels 1 .
 
 

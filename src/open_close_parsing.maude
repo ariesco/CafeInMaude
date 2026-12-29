@@ -135,78 +135,78 @@ fmod OPEN-CLOSE-PARSER is
  ***(
   Once all statements are traversed and separated, they are traversed in order to parse them.
  )
- op parseOpenEnv : Module Module Qid TermSet TermList TermList ScoreInfoMap -> CafeParseResult .
- ceq parseOpenEnv(TOP, FLAT, Q, TrS, TL, TL', SIM) = < SIM' | QIL | QIL' >
+ op parseOpenEnv : Module Module Qid TermSet TermList TermList ScoreInfoMap Bounds -> CafeParseResult .
+ ceq parseOpenEnv(TOP, FLAT, Q, TrS, TL, TL', SIM, BD) = < SIM' | QIL | QIL' >
   if Q =/= 'no-label /\
      < TOP', FLAT', VS, QIL > := parseBubbles(TrS, TOP, FLAT) /\
      TLR := parseRedTerms(FLAT', TL, VS) /\
      SIM' := addSIM(SIM, Q, $ FLAT', TOP', TLR $) /\
-     QIL' := processRedThCommands(FLAT', TL', mtPT, 'foo:Foo, mtMacros, finished, VS, SIM) .
- ceq parseOpenEnv(TOP, FLAT, 'no-label, TrS, TL, TL', SIM) = < SIM | QIL | QIL' >
+     QIL' := processRedThCommands(FLAT', TL', mtPT, 'foo:Foo, mtMacros, finished, VS, SIM, BD) .
+ ceq parseOpenEnv(TOP, FLAT, 'no-label, TrS, TL, TL', SIM, BD) = < SIM | QIL | QIL' >
   if < TOP', FLAT', VS, QIL > := parseBubbles(TrS, TOP, FLAT) /\
-     QIL' := processRedThCommands(FLAT', TL', mtPT, 'foo:Foo, mtMacros, finished, VS, SIM) .
- eq parseOpenEnv(TOP, FLAT, Q, TrS, TL, TL', SIM) = < SIM | nil | 'Environment 'not 'parsed. > [owise] .
+     QIL' := processRedThCommands(FLAT', TL', mtPT, 'foo:Foo, mtMacros, finished, VS, SIM, BD) .
+ eq parseOpenEnv(TOP, FLAT, Q, TrS, TL, TL', SIM, BD) = < SIM | nil | 'Environment 'not 'parsed. > [owise] .
 
  ***(
   Reductions and commands are processed once all constants and the rest of elements have been introduced into the module.
  )
- op processRedThCommands : Module TermList ProofTree Variable Macros ProofOrder VariableSet ScoreInfoMap -> QidList .
- eq processRedThCommands(M, empty, P, V, MACS, PO, VS, SIM) = nil .
- ceq processRedThCommands(M, ('red_.['CafeBubble[T]], TL), P, V, MACS, PO, VS, SIM) =
-           QIL processRedThCommands(M, TL, P, V, MACS, PO, VS, SIM)
+ op processRedThCommands : Module TermList ProofTree Variable Macros ProofOrder VariableSet ScoreInfoMap Bounds -> QidList .
+ eq processRedThCommands(M, empty, P, V, MACS, PO, VS, SIM, BD) = nil .
+ ceq processRedThCommands(M, ('red_.['CafeBubble[T]], TL), P, V, MACS, PO, VS, SIM, BD) =
+           QIL processRedThCommands(M, TL, P, V, MACS, PO, VS, SIM, BD)
   if QIL := evalRedCommand(M, T, VS) .
- ceq processRedThCommands(M, (':check-eqs`[_`].[T], TL), P, V, MACS, PO, VS, SIM) =
-           QIL processRedThCommands(M, TL, P, V, MACS, PO, VS, SIM)
+ ceq processRedThCommands(M, (':check-eqs`[_`].[T], TL), P, V, MACS, PO, VS, SIM, BD) =
+           QIL processRedThCommands(M, TL, P, V, MACS, PO, VS, SIM, BD)
   if QIL := evalCheckEqs(M, T, 1000, VS) .
- ceq processRedThCommands(M, (':check-eqs`[_`]_.[T, T'], TL), P, V, MACS, PO, VS, SIM) =
-           QIL processRedThCommands(M, TL, P, V, MACS, PO, VS, SIM)
+ ceq processRedThCommands(M, (':check-eqs`[_`]_.[T, T'], TL), P, V, MACS, PO, VS, SIM, BD) =
+           QIL processRedThCommands(M, TL, P, V, MACS, PO, VS, SIM, BD)
   if N := rat(string(downQid(T')), 10) /\
      QIL := evalCheckEqs(M, T, N, VS) .
- ceq processRedThCommands(M, (':goal`{_`}[T], TL), P, V, MACS, PO, VS, SIM) =
-           QIL processRedThCommands(M, TL, P', V, MACS, PO', VS, SIM)
+ ceq processRedThCommands(M, (':goal`{_`}[T], TL), P, V, MACS, PO, VS, SIM, BD) =
+           QIL processRedThCommands(M, TL, P', V, MACS, PO', VS, SIM, BD)
   if [P', PO', QIL] := evalGoalCommand(M, T, VS) .
- ceq processRedThCommands(M, (':ind`on`(_`)[T], TL), P, V, MACS, PO, VS, SIM) =
-           QIL processRedThCommands(M, TL, P, T', MACS, PO, VS, SIM)
+ ceq processRedThCommands(M, (':ind`on`(_`)[T], TL), P, V, MACS, PO, VS, SIM, BD) =
+           QIL processRedThCommands(M, TL, P, T', MACS, PO, VS, SIM, BD)
   if T' := downTerm(T) /\
      T' :: Variable /\
      QIL := '\n 'Induction 'set 'on metaPrettyPrint(sigOnly(M), T', po) '\n .
- ceq processRedThCommands(M, (':apply`(_`)[T], TL), P, V, MACS, PO, VS, SIM) =
-           QIL processRedThCommands(M, (':apply`(_`)['__[T3, TL']], TL), P', V, MACS, PO', VS, SIM)
+ ceq processRedThCommands(M, (':apply`(_`)[T], TL), P, V, MACS, PO, VS, SIM, BD) =
+           QIL processRedThCommands(M, (':apply`(_`)['__[T3, TL']], TL), P', V, MACS, PO', VS, SIM, BD)
   if '__[T2, T3, TL'] := T /\
      TL' =/= empty /\
      Q := downQid(T2) /\
      [P', PO', QIL] := evalApply(M, Q, P, V, MACS, PO) .
- ceq processRedThCommands(M, (':apply`(_`)[T], TL), P, V, MACS, PO, VS, SIM) =
-          QIL processRedThCommands(M, (':apply`(_`)[T3], TL), P', V, MACS, PO', VS, SIM)
+ ceq processRedThCommands(M, (':apply`(_`)[T], TL), P, V, MACS, PO, VS, SIM, BD) =
+          QIL processRedThCommands(M, (':apply`(_`)[T3], TL), P', V, MACS, PO', VS, SIM, BD)
   if '__[T2, T3] := T /\
      Q := downQid(T2) /\
      [P', PO', QIL] := evalApply(M, Q, P, V, MACS, PO) .
- ceq processRedThCommands(M, (':apply`(_`)[T], TL), P, V, MACS, PO, VS, SIM) =
-          QIL processRedThCommands(M, TL, P', V, MACS, PO', VS, SIM)
+ ceq processRedThCommands(M, (':apply`(_`)[T], TL), P, V, MACS, PO, VS, SIM, BD) =
+          QIL processRedThCommands(M, TL, P', V, MACS, PO', VS, SIM, BD)
   if Q := downQid(T) /\
      [P', PO', QIL] := evalApply(M, Q, P, V, MACS, PO) .
-  ceq processRedThCommands(M, (':sel`(_`)[T], TL), P, V, MACS, PO, VS, SIM) =
-           QIL processRedThCommands(M, TL, P', V, MACS, PO', VS, SIM)
+  ceq processRedThCommands(M, (':sel`(_`)[T], TL), P, V, MACS, PO, VS, SIM, BD) =
+           QIL processRedThCommands(M, TL, P', V, MACS, PO', VS, SIM, BD)
    if Q := downQid(T) /\
       NL := qid2natlist(Q) /\
       P' := selectGoal(P, NL) /\
       PO' := selectGoal(PO, NL) /\
       QIL := '\n 'Sentence Q 'selected. '\n .
-  ceq processRedThCommands(M, (':postpone`..@CafeInductiveComm@, TL), P, V, MACS, NL y PO, VS, SIM) =
-           QIL processRedThCommands(M, TL, P', V, MACS, PO', VS, SIM)
+  ceq processRedThCommands(M, (':postpone`..@CafeInductiveComm@, TL), P, V, MACS, NL y PO, VS, SIM, BD) =
+           QIL processRedThCommands(M, TL, P', V, MACS, PO', VS, SIM, BD)
    if PO' := PO y NL /\
       P' := selectGoal(P, fst(PO')) /\
       QIL := '\n 'Sentence printIndex(NL) 'postponed. '\n .
-  ceq processRedThCommands(M, (':imp`[_`].[T], TL), P, V, MACS, PO, VS, SIM) =
-           QIL processRedThCommands(M, TL, P', V, MACS, PO, VS, SIM)
+  ceq processRedThCommands(M, (':imp`[_`].[T], TL), P, V, MACS, PO, VS, SIM, BD) =
+           QIL processRedThCommands(M, TL, P', V, MACS, PO, VS, SIM, BD)
    if Q := downQid(T) /\
       [P', B] := applyImp(P, Q) /\
       QIL := if B
              then '\n 'New 'goal 'generated: printCurrent(P')
              else '\n 'Command 'failed. '\n
              fi .
-  ceq processRedThCommands(M, (':imp`[_`]by`{_`}[T, T'], TL), P, V, MACS, PO, VS, SIM) =
-           QIL processRedThCommands(M, TL,  P', V, MACS, PO, VS, SIM)
+  ceq processRedThCommands(M, (':imp`[_`]by`{_`}[T, T'], TL), P, V, MACS, PO, VS, SIM, BD) =
+           QIL processRedThCommands(M, TL,  P', V, MACS, PO, VS, SIM, BD)
    if Q := downQid(T) /\
       SB := procImpSub(getMod(P, fst(PO)), T') /\
       [P', B] := applyImp(P, Q, SB) /\
@@ -214,77 +214,77 @@ fmod OPEN-CLOSE-PARSER is
              then '\n 'New 'goal 'generated: printCurrent(P')
              else '\n 'Command 'failed. '\n
              fi .
-  ceq processRedThCommands(M, (':def_=`:ctf`{_`}[T, T'], TL), P, V, MACS, PO, VS, SIM) =
-           QIL processRedThCommands(M, TL, P, V, MACS # M', Q - Eq #, PO, VS, SIM)
+  ceq processRedThCommands(M, (':def_=`:ctf`{_`}[T, T'], TL), P, V, MACS, PO, VS, SIM, BD) =
+           QIL processRedThCommands(M, TL, P, V, MACS # M', Q - Eq #, PO, VS, SIM, BD)
    if Q := downQid(T) /\
       # M', Q - Eq # := parseEqMacro(P, Q, T') /\
       QIL := '\n Q 'defined 'as ':ctf ' '`{ ' printEq(M', Eq) ' '`} '\n .
-  ceq processRedThCommands(M, (':def_=`:ctf`[_`][T, T'], TL), P, V, MACS, PO, VS, SIM) =
-           QIL processRedThCommands(M, TL, P, V, MACS # M', Q - T2 #, PO, VS, SIM)
+  ceq processRedThCommands(M, (':def_=`:ctf`[_`][T, T'], TL), P, V, MACS, PO, VS, SIM, BD) =
+           QIL processRedThCommands(M, TL, P, V, MACS # M', Q - T2 #, PO, VS, SIM, BD)
    if Q := downQid(T) /\
       # M', Q - T2 # := parseTermMacro(P, Q, T') /\
       QIL := '\n Q 'defined 'as ':ctf ' '`[ ' metaPrettyPrint(sigOnly(M'), T2, po) ' '`] '\n .
-  ceq processRedThCommands(M, (':def_=`:cvss`[_`][T, T'], TL), P, V, MACS, PO, VS, SIM) =
-           QIL processRedThCommands(M, TL, P, V, MACS # M', Q - T2 . cvss #, PO, VS, SIM)
+  ceq processRedThCommands(M, (':def_=`:cvss`[_`][T, T'], TL), P, V, MACS, PO, VS, SIM, BD) =
+           QIL processRedThCommands(M, TL, P, V, MACS # M', Q - T2 . cvss #, PO, VS, SIM, BD)
    if Q := downQid(T) /\
       # M', Q - T2 # := parseTermMacro(P, Q, T') /\
       subsortSingleBinaryOpConstraints(M', T2) /\
       QIL := '\n Q 'defined 'as ':cvss ' '`[ ' metaPrettyPrint(sigOnly(M'), T2, po) ' '`] '\n .
-  ceq processRedThCommands(M, (':def_=`:cvvs`[_`][T, T'], TL), P, V, MACS, PO, VS, SIM) =
-           QIL processRedThCommands(M, TL, P, V, MACS # M', Q - T2 . cvvs #, PO, VS, SIM)
+  ceq processRedThCommands(M, (':def_=`:cvvs`[_`][T, T'], TL), P, V, MACS, PO, VS, SIM, BD) =
+           QIL processRedThCommands(M, TL, P, V, MACS # M', Q - T2 . cvvs #, PO, VS, SIM, BD)
    if Q := downQid(T) /\
       # M', Q - T2 # := parseTermMacro(P, Q, T') /\
       QIL := '\n Q 'defined 'as ':cvvs ' '`[ ' metaPrettyPrint(sigOnly(M'), T2, po) ' '`] '\n .
-  ceq processRedThCommands(M, (':def_=`:cvsv`[_`][T, T'], TL), P, V, MACS, PO, VS, SIM) =
-           QIL processRedThCommands(M, TL, P, V, MACS # M', Q - T2 . cvsv #, PO, VS, SIM)
+  ceq processRedThCommands(M, (':def_=`:cvsv`[_`][T, T'], TL), P, V, MACS, PO, VS, SIM, BD) =
+           QIL processRedThCommands(M, TL, P, V, MACS # M', Q - T2 . cvsv #, PO, VS, SIM, BD)
    if Q := downQid(T) /\
       # M', Q - T2 # := parseTermMacro(P, Q, T') /\
       QIL := '\n Q 'defined 'as ':cvsv ' '`[ ' metaPrettyPrint(sigOnly(M'), T2, po) ' '`] '\n .
-  ceq processRedThCommands(M, (':def_=`:cevss`[_`][T, T'], TL), P, V, MACS, PO, VS, SIM) =
-           QIL processRedThCommands(M, TL, P, V, MACS # M', Q - T2 . cevss #, PO, VS, SIM)
+  ceq processRedThCommands(M, (':def_=`:cevss`[_`][T, T'], TL), P, V, MACS, PO, VS, SIM, BD) =
+           QIL processRedThCommands(M, TL, P, V, MACS # M', Q - T2 . cevss #, PO, VS, SIM, BD)
    if Q := downQid(T) /\
       # M', Q - T2 # := parseTermMacro(P, Q, T') /\
       QIL := '\n Q 'defined 'as ':cevss ' '`[ ' metaPrettyPrint(sigOnly(M'), T2, po) ' '`] '\n .
-  ceq processRedThCommands(M, (':def_=`:cvs`[_`][T, T'], TL), P, V, MACS, PO, VS, SIM) =
-           QIL processRedThCommands(M, TL, P, V, MACS # M', Q - T2 . cvs #, PO, VS, SIM)
+  ceq processRedThCommands(M, (':def_=`:cvs`[_`][T, T'], TL), P, V, MACS, PO, VS, SIM, BD) =
+           QIL processRedThCommands(M, TL, P, V, MACS # M', Q - T2 . cvs #, PO, VS, SIM, BD)
    if Q := downQid(T) /\
       # M', Q - T2 # := parseTermMacro(P, Q, T') /\
       subsortUnaryBinaryOpConstraints(M', T2) /\
       QIL := '\n Q 'defined 'as ':cvs ' '`[ ' metaPrettyPrint(sigOnly(M'), T2, po) ' '`] '\n .
-  ceq processRedThCommands(M, (':def_=`:csv`[_`][T, T'], TL), P, V, MACS, PO, VS, SIM) =
-           QIL processRedThCommands(M, TL, P, V, MACS # M', Q - T2 . csv #, PO, VS, SIM)
+  ceq processRedThCommands(M, (':def_=`:csv`[_`][T, T'], TL), P, V, MACS, PO, VS, SIM, BD) =
+           QIL processRedThCommands(M, TL, P, V, MACS # M', Q - T2 . csv #, PO, VS, SIM, BD)
    if Q := downQid(T) /\
       # M', Q - T2 # := parseTermMacro(P, Q, T') /\
       subsortUnaryBinaryOpConstraints(M', T2) /\
       QIL := '\n Q 'defined 'as ':csv ' '`[ ' metaPrettyPrint(sigOnly(M'), T2, po) ' '`] '\n .
-  ceq processRedThCommands(M, (':def_=`:csvs`[_`][T, T'], TL), P, V, MACS, PO, VS, SIM) =
-           QIL processRedThCommands(M, TL, P, V, MACS # M', Q - T2 . csvs #, PO, VS, SIM)
+  ceq processRedThCommands(M, (':def_=`:csvs`[_`][T, T'], TL), P, V, MACS, PO, VS, SIM, BD) =
+           QIL processRedThCommands(M, TL, P, V, MACS # M', Q - T2 . csvs #, PO, VS, SIM, BD)
    if Q := downQid(T) /\
       # M', Q - T2 # := parseTermMacro(P, Q, T') /\
       subsortUnaryBinaryOpConstraints(M', T2) /\
       QIL := '\n Q 'defined 'as ':csvs ' '`[ ' metaPrettyPrint(sigOnly(M'), T2, po) ' '`] '\n .
-  ceq processRedThCommands(M, (':show`proof`..@CafeInductiveComm@, TL), P, V, MACS, PO, VS, SIM) =
-           QIL processRedThCommands(M, TL, P, V, MACS, PO, VS, SIM)
+  ceq processRedThCommands(M, (':show`proof`..@CafeInductiveComm@, TL), P, V, MACS, PO, VS, SIM, BD) =
+           QIL processRedThCommands(M, TL, P, V, MACS, PO, VS, SIM, BD)
    if QIL := '\n 'Current 'goals: printGoals(P) .
-  ceq processRedThCommands(M, (':desc`proof`..@CafeInductiveComm@, TL), P, V, MACS, PO, VS, SIM) =
-           QIL processRedThCommands(M, TL, P, V, MACS, PO, VS, SIM)
+  ceq processRedThCommands(M, (':desc`proof`..@CafeInductiveComm@, TL), P, V, MACS, PO, VS, SIM, BD) =
+           QIL processRedThCommands(M, TL, P, V, MACS, PO, VS, SIM, BD)
    if QIL := '\n 'Current 'proof: printProofTree(P) .
-  ceq processRedThCommands(M, (':desc`..@CafeInductiveComm@, TL), P, V, MACS, PO, VS, SIM) =
-           QIL processRedThCommands(M, TL, P, V, MACS, PO, VS, SIM)
+  ceq processRedThCommands(M, (':desc`..@CafeInductiveComm@, TL), P, V, MACS, PO, VS, SIM, BD) =
+           QIL processRedThCommands(M, TL, P, V, MACS, PO, VS, SIM, BD)
    if QIL := '\n 'Current 'goal: printCurrent(P) .
-  eq processRedThCommands(M, (':id`(_`)[T], TL), P, V, MACS, PO, VS, SIM) =
-           processRedThCommands(M, TL, P, V, MACS, PO, VS, SIM) .
-  ceq processRedThCommands(M, (':proof`(_`)[T], TL), P, V, MACS, PO, VS, SIM) =
-           QIL processRedThCommands(M, TL, P, V, MACS, PO, VS, SIM)
+  eq processRedThCommands(M, (':id`(_`)[T], TL), P, V, MACS, PO, VS, SIM, BD) =
+           processRedThCommands(M, TL, P, V, MACS, PO, VS, SIM, BD) .
+  ceq processRedThCommands(M, (':proof`(_`)[T], TL), P, V, MACS, PO, VS, SIM, BD) =
+           QIL processRedThCommands(M, TL, P, V, MACS, PO, VS, SIM, BD)
    if Q := downQid(T) /\
-      QIL := inferProof(M, Q, SIM[Q], mtMacros) .
-  ceq processRedThCommands(M, (':infer`(_`)[T], TL), P, V, MACS, PO, VS, SIM) =
-           QIL processRedThCommands(M, TL, P, V, MACS, PO, VS, SIM)
+      QIL := inferProof(M, Q, SIM[Q], mtMacros, BD) .
+  ceq processRedThCommands(M, (':infer`(_`)[T], TL), P, V, MACS, PO, VS, SIM, BD) =
+           QIL processRedThCommands(M, TL, P, V, MACS, PO, VS, SIM, BD)
    if Q := downQid(T) /\
-      QIL := inferWithGoalProof(M, Q, SIM[Q], mtMacros) .
-  eq processRedThCommands(M, (T, TL), P, V, MACS, PO, VS, SIM) =
+      QIL := inferWithGoalProof(M, Q, SIM[Q], mtMacros, BD) .
+  eq processRedThCommands(M, (T, TL), P, V, MACS, PO, VS, SIM, BD) =
            '\n 'Error 'in 'command.
-           processRedThCommands(M, TL, P, V, MACS, PO, VS, SIM) [owise] .
+           processRedThCommands(M, TL, P, V, MACS, PO, VS, SIM, BD) [owise] .
 
 
  ***(
@@ -1415,14 +1415,14 @@ fmod OPEN-CLOSE-PARSER is
    proof scores and then uses the auxiliary function developProof to try case splittings,
    implications, and reductions.
   )
-  op inferProof : Module Qid ScoreInfoSet Macros -> QidList .
-  ceq inferProof(M, Q, SIS, MACS) = printProof(M, Q, Q', TL, QIL)
+  op inferProof : Module Qid ScoreInfoSet Macros Bounds -> QidList .
+  ceq inferProof(M, Q, SIS, MACS, BD) = printProof(M, Q, Q', TL, QIL)
    if Q' := getNameProofScore(SIS) /\
       TL := inferGoal(SIS) /\
       EqS := goalEqS(TL, Q, 0) /\
       P := | M, [nil, 'root, EqS, true, false], mtPT, 1 | /\
-      QIL := developProof(P, nil, SIS, MACS) [print "Generate proof without goal"] .
-  eq inferProof(M, Q, SIS, MACS) = '\n '\! '\r 'Error 'while
+      QIL := developProof(P, nil, SIS, MACS, BD) [print "Generate proof without goal"] .
+  eq inferProof(M, Q, SIS, MACS, BD) = '\n '\! '\r 'Error 'while
                                    'generating 'proof '\o '\n [owise] .
 
   ***(
@@ -1430,8 +1430,8 @@ fmod OPEN-CLOSE-PARSER is
    computed beforehand; then uses the auxiliary function developProof to try case splittings,
    implications, and reductions.
   )
-  op inferWithGoalProof : Module Qid ScoreInfoSet Macros -> QidList .
-  ceq inferWithGoalProof(M, Q, SIS, MACS) = printProof(M, Q, Q', TL, QIL)
+  op inferWithGoalProof : Module Qid ScoreInfoSet Macros Bounds -> QidList .
+  ceq inferWithGoalProof(M, Q, SIS, MACS, BD) = printProof(M, Q, Q', TL, QIL)
    if Q' := getNameProofScore(SIS) /\
       (V, TL) := getGoal(SIS) /\
       EqS := goalEqS(TL, Q, 0) /\
@@ -1439,8 +1439,8 @@ fmod OPEN-CLOSE-PARSER is
       [P', PO] := applyInduction(P, V, nil) /\
       QIL := '\t ':ind 'on ' '`( metaPrettyPrint(sigOnly(M), V, po) '`) '\n '\n
              '\t ':apply '`( 'si '`) '\n '\n
-             developProof(P', PO, noScoreInfo, MACS) [print "Induction " V " Terms\n" TL] .
-  eq inferWithGoalProof(M, Q, SIS, MACS) = '\n '\! '\r 'Error 'while
+             developProof(P', PO, noScoreInfo, MACS, BD) [print "Induction " V " Terms\n" TL] .
+  eq inferWithGoalProof(M, Q, SIS, MACS, BD) = '\n '\! '\r 'Error 'while
                                    'generating 'proof '\o '\n [print owise] .
 
   ***(
@@ -1492,26 +1492,26 @@ fmod OPEN-CLOSE-PARSER is
    * Then, we distinguish the different case splittings.
   )
   *** The last argument is the bound for backtracking (see set-backtrack-bound).
-  op developProof : ProofTree ProofOrder ScoreInfoSet Macros -> QidList .
-  op developProof : ProofTree ProofOrder ScoreInfoSet Macros Nat -> QidList .
-  eq developProof(P, PO, SIS, MACS) = developProof(P, PO, SIS, MACS, backtrackLevels) .
-  var BTL : Nat .
-  eq developProof(P, finished, SIS, MACS, BTL) = nil .
-  ceq developProof(P, NL y PO, SIS, MACS, BTL) = QIL developProof(P', PO', SIS, MACS, BTL)
+  op developProof : ProofTree ProofOrder ScoreInfoSet Macros Bounds -> QidList .
+  op developProof : ProofTree ProofOrder ScoreInfoSet Macros Nat Bounds -> QidList .
+  eq developProof(P, PO, SIS, MACS, BD) = developProof(P, PO, SIS, MACS, btl(BD), BD) .
+  var BTL : Nat . var BD : Bounds .
+  eq developProof(P, finished, SIS, MACS, BTL, BD) = nil .
+  ceq developProof(P, NL y PO, SIS, MACS, BTL, BD) = QIL developProof(P', PO', SIS, MACS, BTL, BD)
    if eq T = 'true.Bool [AtS] . EqS := getGoal(P, NL) /\
       M := getMod(P, NL) /\
       V := indRequired(SIS, M, T) /\
       [P', PO'] := applyInduction(P, V, NL y PO) /\
       QIL := '\t ':ind 'on ' '`( metaPrettyPrint(sigOnly(M), V, po) '`) '\n '\n
              '\t ':apply '`( 'si '`) '\n '\n [print "Induction"] .
-  ceq developProof(P, NL y PO, SIS, MACS, BTL) = QIL developProof(P', PO', SIS, MACS, BTL)
+  ceq developProof(P, NL y PO, SIS, MACS, BTL, BD) = QIL developProof(P', PO', SIS, MACS, BTL, BD)
    if eq T = 'true.Bool [AtS] . EqS := getGoal(P, NL) /\
       M := getMod(P, NL) /\
       indRequired(SIS, M, T) == empty /\
       (tcRequired(T) or EqS =/= none) /\
       [P', PO'] := applyTC(P, NL y PO) /\
       QIL := '\t ':apply '`( 'tc '`) '\n '\n [print "Theorem of constants"] .
-  ceq developProof(P, NL y PO, SIS, MACS, BTL) = QIL developProof(P'', PO', SIS2, MACS, BTL)
+  ceq developProof(P, NL y PO, SIS, MACS, BTL, BD) = QIL developProof(P'', PO', SIS2, MACS, BTL, BD)
    if eq T = 'true.Bool [AtS] . := getGoal(P, NL) /\
       M := getMod(P, NL) /\
       indRequired(SIS, M, T) == empty /\
@@ -1532,7 +1532,7 @@ fmod OPEN-CLOSE-PARSER is
   -----------------------------------------------------------------------------------
   ---                          developProof -> csv                                ---
   -----------------------------------------------------------------------------------
-  ceq developProof(P, NL y PO, SIS, MACS, BTL) = QIL developProof(P', PO', SIS, MACS', BTL)
+  ceq developProof(P, NL y PO, SIS, MACS, BTL, BD) = QIL developProof(P', PO', SIS, MACS', BTL, BD)
    if eq T = 'true.Bool [AtS] . := getGoal(P, NL) /\
       M := getMod(P, NL) /\
       indRequired(SIS, M, T) == empty /\
@@ -1547,7 +1547,7 @@ fmod OPEN-CLOSE-PARSER is
   -----------------------------------------------------------------------------------
   ---                          developProof -> cvs                                ---
   -----------------------------------------------------------------------------------
-  ceq developProof(P, NL y PO, SIS, MACS, BTL) = QIL developProof(P', PO', SIS, MACS', BTL)
+  ceq developProof(P, NL y PO, SIS, MACS, BTL, BD) = QIL developProof(P', PO', SIS, MACS', BTL, BD)
    if eq T = 'true.Bool [AtS] . := getGoal(P, NL) /\
       M := getMod(P, NL) /\
       indRequired(SIS, M, T) == empty /\
@@ -1563,7 +1563,7 @@ fmod OPEN-CLOSE-PARSER is
   -----------------------------------------------------------------------------------
   ---                          developProof -> csvs                                ---
   -----------------------------------------------------------------------------------
-  ceq developProof(P, NL y PO, SIS, MACS, BTL) = QIL developProof(P', PO', SIS, MACS', BTL)
+  ceq developProof(P, NL y PO, SIS, MACS, BTL, BD) = QIL developProof(P', PO', SIS, MACS', BTL, BD)
    if eq T = 'true.Bool [AtS] . := getGoal(P, NL) /\
       M := getMod(P, NL) /\
       indRequired(SIS, M, T) == empty /\
@@ -1580,7 +1580,7 @@ fmod OPEN-CLOSE-PARSER is
   -----------------------------------------------------------------------------------
   ---                       developProof -> ctfTerm                               ---
   -----------------------------------------------------------------------------------
-  ceq developProof(P, NL y PO, SIS, MACS, BTL) = QIL developProof(P', PO', SIS, MACS', BTL)
+  ceq developProof(P, NL y PO, SIS, MACS, BTL, BD) = QIL developProof(P', PO', SIS, MACS', BTL, BD)
    if eq T = 'true.Bool [AtS] . := getGoal(P, NL) /\
       M := getMod(P, NL) /\
       indRequired(SIS, M, T) == empty /\
@@ -1598,7 +1598,7 @@ fmod OPEN-CLOSE-PARSER is
   -----------------------------------------------------------------------------------
   ---                          developProof -> ctf                                ---
   -----------------------------------------------------------------------------------
-  ceq developProof(P, NL y PO, SIS, MACS, BTL) = QIL developProof(P', PO', SIS, MACS', BTL)
+  ceq developProof(P, NL y PO, SIS, MACS, BTL, BD) = QIL developProof(P', PO', SIS, MACS', BTL, BD)
    if eq T = 'true.Bool [AtS] . := getGoal(P, NL) /\
       M := getMod(P, NL) /\
       indRequired(SIS, M, T) == empty /\
@@ -1617,7 +1617,7 @@ fmod OPEN-CLOSE-PARSER is
   -----------------------------------------------------------------------------------
   ---                          developProof -> imp                                ---
   -----------------------------------------------------------------------------------
-  ceq developProof(P, NL y PO, SIS, MACS, BTL) = QIL developProof(P', NL y PO, SIS, MACS, BTL)
+  ceq developProof(P, NL y PO, SIS, MACS, BTL, BD) = QIL developProof(P', NL y PO, SIS, MACS, BTL, BD)
    if eq T = 'true.Bool [AtS] . := getGoal(P, NL) /\
       M := getMod(P, NL) /\
       indRequired(SIS, M, T) == empty /\
@@ -1638,7 +1638,7 @@ fmod OPEN-CLOSE-PARSER is
              then '\t ':imp ' '`[ Q '`] ' '. '\n '\n
              else '\t ':imp ' '`[ Q '`] ' 'by ' '`{ printSub(SB) '`} '\n '\n
              fi [print "Imp"] .
-  ceq developProof(P, NL y PO, SIS, MACS, BTL) = inferNewProof(P, NL y PO, SIS, MACS, BTL)
+  ceq developProof(P, NL y PO, SIS, MACS, BTL, BD) = inferNewProof(P, NL y PO, SIS, MACS, BTL, BD)
    if eq T = 'true.Bool [AtS] . := getGoal(P, NL)
                            [owise print "Try reduction and implication for " NL " (" T ")"] .
 
@@ -1658,8 +1658,8 @@ fmod OPEN-CLOSE-PARSER is
   ---                        inferNewProof -> red                                   ---
   --- We take into account that induction and TC are forced in the previous step.   ---
   -------------------------------------------------------------------------------------
-  op inferNewProof : ProofTree ProofOrder ScoreInfoSet Macros Nat -> QidList .
-  ceq inferNewProof(P, NL y PO, SIS, MACS, BTL) = QIL developProof(P'', PO, SIS, MACS, BTL)
+  op inferNewProof : ProofTree ProofOrder ScoreInfoSet Macros Nat Bounds -> QidList .
+  ceq inferNewProof(P, NL y PO, SIS, MACS, BTL, BD) = QIL developProof(P'', PO, SIS, MACS, BTL, BD)
    if eq T = 'true.Bool [AtS] . := getGoal(P, NL) /\
       M := getMod(P, NL) /\
       redForgotten(M, T) /\
@@ -1671,33 +1671,33 @@ fmod OPEN-CLOSE-PARSER is
              fi /\
       QIL := '\t '-- 'The 'corresponding 'proof 'score 'was 'not 'present. '\n
              '\t ':apply ' '`( 'rd '`) '\n '\n [print "Red forgotten\n"] .
-  ceq inferNewProof(P, NL y PO, SIS, MACS, BTL) = QIL developProof(P', PO, SIS, MACS, BTL)
+  ceq inferNewProof(P, NL y PO, SIS, MACS, BTL, BD) = QIL developProof(P', PO, SIS, MACS, BTL, BD)
    if eq T = 'true.Bool [AtS] . := getGoal(P, NL) /\
       M := getMod(P, NL) /\
       not redForgotten(M, T) /\
       TL := getHypotheses(M) /\
-      [IPL, true] := tryImplication(M, T, TL) /\
+      [IPL, true] := tryImplication(M, T, TL, BD) /\
       QIL := printImpCom(IPL) /\
       B := PO == finished /\
       P' := if not B
             then selectGoal(P, fst(PO))
             else P
             fi [print "Imp forgotten\n"] .
-  eq inferNewProof(P, NL y PO, SIS, MACS, BTL) =
-                 createNewProof(P, NL y PO, SIS, MACS, BTL, BTL) [owise print "Infer proof for " NL] .
+  eq inferNewProof(P, NL y PO, SIS, MACS, BTL, BD) =
+                 createNewProof(P, NL y PO, SIS, MACS, BTL, BTL, BD) [owise print "Infer proof for " NL] .
 
   ---------------------------------------------------------------------------------------
   ---                                createNewProof                                   ---
   --- The last argument indicates the maximum depth available when trying.            ---
   --- It returns either a proof or nil when the proof is not possible.                ---
   ---------------------------------------------------------------------------------------
-  op createNewProof : ProofTree ProofOrder ScoreInfoSet Macros Nat Nat -> QidList .
-  eq createNewProof(P, PO, SIS, MACS, 0, BTL) = nil .
-  eq createNewProof(P, finished, SIS, MACS, N, BTL) = nil .
+  op createNewProof : ProofTree ProofOrder ScoreInfoSet Macros Nat Nat Bounds -> QidList .
+  eq createNewProof(P, PO, SIS, MACS, 0, BTL, BD) = nil .
+  eq createNewProof(P, finished, SIS, MACS, N, BTL, BD) = nil .
   -------------------------------------------------------------------------------------
   ---                                reduction                                      ---
   -------------------------------------------------------------------------------------
-  ceq createNewProof(P, NL y PO, SIS, MACS, s(N), BTL) = QIL''
+  ceq createNewProof(P, NL y PO, SIS, MACS, s(N), BTL, BD) = QIL''
    if eq T = 'true.Bool [AtS] . := getGoal(P, NL) /\
       M := getMod(P, NL) /\
       redForgotten(M, T) /\
@@ -1709,7 +1709,7 @@ fmod OPEN-CLOSE-PARSER is
              fi /\
       QIL   := '\t '-- 'The 'corresponding 'proof 'score 'was 'not 'present. '\n
                '\t ':apply ' '`( 'rd '`) '\n '\n /\
-      QIL'  := createNewProof(P'', PO, SIS, MACS, s(N), BTL) /\
+      QIL'  := createNewProof(P'', PO, SIS, MACS, s(N), BTL, BD) /\
       QIL'' := if B' or QIL' =/= nil
                then QIL QIL'
                else nil
@@ -1717,19 +1717,19 @@ fmod OPEN-CLOSE-PARSER is
   -------------------------------------------------------------------------------------
   ---                                implication                                    ---
   -------------------------------------------------------------------------------------
-  ceq createNewProof(P, NL y PO, SIS, MACS, s(N), BTL) = QIL''
+  ceq createNewProof(P, NL y PO, SIS, MACS, s(N), BTL, BD) = QIL''
    if eq T = 'true.Bool [AtS] . := getGoal(P, NL) /\
       M := getMod(P, NL) /\
       not redForgotten(M, T) /\
       TL := getHypotheses(M) /\
-      [IPL, true] := tryImplication(M, T, TL) /\
+      [IPL, true] := tryImplication(M, T, TL, BD) /\
       QIL := printImpCom(IPL) /\
       B := PO == finished /\
       P' := if not B
              then selectGoal(P, fst(PO))
              else P
              fi /\
-      QIL'  := createNewProof(P', PO, SIS, MACS, s(N), BTL) /\
+      QIL'  := createNewProof(P', PO, SIS, MACS, s(N), BTL, BD) /\
       QIL'' := if B or QIL' =/= nil
                then QIL QIL'
                else nil
@@ -1737,19 +1737,19 @@ fmod OPEN-CLOSE-PARSER is
   ----------------------------------------------------------------------------------------
   ---                                case-splitting                                    ---
   ----------------------------------------------------------------------------------------
-  ceq createNewProof(P, NL y PO, SIS, MACS, s(N), BTL) =
+  ceq createNewProof(P, NL y PO, SIS, MACS, s(N), BTL, BD) =
             QIL
             if PO =/= finished
-            then developProof(selectGoal(P, fst(PO)), PO, SIS, MACS', BTL)
+            then developProof(selectGoal(P, fst(PO)), PO, SIS, MACS', BTL, BD)
             else nil
             fi
    if eq T = 'true.Bool [AtS] . := getGoal(P, NL) /\
       M := getMod(P, NL) /\
       not redForgotten(M, T) /\
       TL := getHypotheses(M) /\
-      [IPL, false] := tryImplication(M, T, TL) /\
+      [IPL, false] := tryImplication(M, T, TL, BD) /\
       [QIL, MACS', true] := tryCaseSplitting([M, T, s(N)], MACS, nil,
-                                             "Goal " + natlist2stringNoDot(NL), 1, NL)
+                                             "Goal " + natlist2stringNoDot(NL), 1, NL, BD)
         [print "Inference correct "] .
 
   op natlist2stringNoDot : NatList -> String .
@@ -1757,24 +1757,24 @@ fmod OPEN-CLOSE-PARSER is
   eq natlist2stringNoDot(N) = string(N, 10) .
   eq natlist2stringNoDot(N NL) = string(N, 10) + "-" + natlist2stringNoDot(NL) [owise] .
 
-  ceq createNewProof(P, NL y PO, SIS, MACS, s(N), BTL) =
+  ceq createNewProof(P, NL y PO, SIS, MACS, s(N), BTL, BD) =
             if PO =/= finished
             then QIL '\t ':postpone '. '\n '\n
-                 developProof(selectGoal(P, fst(PO)), PO, SIS, MACS, BTL)
+                 developProof(selectGoal(P, fst(PO)), PO, SIS, MACS, BTL, BD)
             else QIL '\t ':postpone '. '\n '\n
             fi
    if eq T = 'true.Bool [AtS] . := getGoal(P, NL) /\
       M := getMod(P, NL) /\
       not redForgotten(M, T) /\
       TL := getHypotheses(M) /\
-      [IPL, false] := tryImplication(M, T, TL) /\
-      [QIL, MACS', false] := tryCaseSplitting([M, T, s(N)], MACS, nil, "Goal 1", 1, NL)
+      [IPL, false] := tryImplication(M, T, TL, BD) /\
+      [QIL, MACS', false] := tryCaseSplitting([M, T, s(N)], MACS, nil, "Goal 1", 1, NL, BD)
         [owise print "Inference failure " NL] .
 
-  eq createNewProof(P, NL y PO, SIS, MACS, N, BTL) =
+  eq createNewProof(P, NL y PO, SIS, MACS, N, BTL, BD) =
             if PO =/= finished
             then '\t ':postpone '. '\n '\n
-                 developProof(selectGoal(P, fst(PO)), PO, SIS, MACS, BTL)
+                 developProof(selectGoal(P, fst(PO)), PO, SIS, MACS, BTL, BD)
             else '\t ':postpone '. '\n '\n
             fi [owise print "Final postpone " NL] .
 
@@ -1783,28 +1783,28 @@ fmod OPEN-CLOSE-PARSER is
   *** Success QidList
   *** Failure QidList
   *** Indentation
-  op tryCaseSplitting : IT Macros QidList String Nat NatList -> IR .
-  ceq tryCaseSplitting([M, T, N], MACS, QILR, S, INDENT, NL) = [QILR QIL, MACS, true]
+  op tryCaseSplitting : IT Macros QidList String Nat NatList Bounds -> IR .
+  ceq tryCaseSplitting([M, T, N], MACS, QILR, S, INDENT, NL, BD) = [QILR QIL, MACS, true]
    if redForgotten(M, T) /\
       QIL := indent(INDENT) '-- qid(S) 'Success 'by 'reduction '\n
              indent(INDENT) ':apply ' '`( 'rd '`) '\n '\n .
-  ceq tryCaseSplitting([M, T, N], MACS, QILR, S, INDENT, NL) = [QILR QIL, MACS, true]
+  ceq tryCaseSplitting([M, T, N], MACS, QILR, S, INDENT, NL, BD) = [QILR QIL, MACS, true]
    if not redForgotten(M, T) /\
       TL := getHypotheses(M) /\
-      [IPL, true] := tryImplication(M, T, TL) /\
+      [IPL, true] := tryImplication(M, T, TL, BD) /\
       QIL := printImpCom(IPL, S, INDENT) .
-  ceq tryCaseSplitting([M, T, 0], MACS, QILR, S, INDENT, NL) = [QILR QIL, MACS, false]
+  ceq tryCaseSplitting([M, T, 0], MACS, QILR, S, INDENT, NL, BD) = [QILR QIL, MACS, false]
    if not redForgotten(M, T) /\
       TL := getHypotheses(M) /\
-      [IPL, false] := tryImplication(M, T, TL) /\
+      [IPL, false] := tryImplication(M, T, TL, BD) /\
       QIL := indent(INDENT) '-- qid(S) 'cannot 'be 'discharged.
                             'Maximum 'depth 'reached. '\n '\n [print "Max depth"] .
-  ceq tryCaseSplitting([M, T, s(N)], MACS, QILR, S, INDENT, NL) =
-                 $tryCaseSplitting([M, T, s(N)], MACS, QILR, TPS, TPS'', S, INDENT, 1, NL)
+  ceq tryCaseSplitting([M, T, s(N)], MACS, QILR, S, INDENT, NL, BD) =
+                 $tryCaseSplitting([M, T, s(N)], MACS, QILR, TPS, TPS'', S, INDENT, 1, NL, BD)
    if not redForgotten(M, T) /\
-      [IPL, false] := tryImplication(M, T, getHypotheses(M)) /\
+      [IPL, false] := tryImplication(M, T, getHypotheses(M), BD) /\
       TrS := getEqualityTerms(M, T) /\
-      TrS' := getEqTermsWithImps(M, T) /\
+      TrS' := getEqTermsWithImps(M, T, BD) /\
       TPS := processEqualityTerm*(M, TrS) /\
       TPS' := processEqualityTerm*(M, TrS' - TrS) /\
       TPS'' := (TPS' - TPS) [print "\nTrS " TrS "\n TrS'" TrS' "\nTPS " TPS "\nTPS' " TPS'' "\ninit-term " T] .
@@ -1830,15 +1830,15 @@ fmod OPEN-CLOSE-PARSER is
    Equations are expected to be applied top-down; conditions check what should happen first.
   )
   op $tryCaseSplitting : IT Macros QidList TrialPairSet TrialPairSet String Nat Nat NatList
-                         -> IR .
-  eq $tryCaseSplitting([M, T, 0], MACS, QILR, TPS, TPS', S, INDENT, N', NL) =
+                         Bounds -> IR .
+  eq $tryCaseSplitting([M, T, 0], MACS, QILR, TPS, TPS', S, INDENT, N', NL, BD) =
                                                  [QILR, MACS, false] [print "Maximum depth"] .
-  eq $tryCaseSplitting([M, T, N], MACS, QILR, mtTPS, mtTPS, S, INDENT, N', NL) =
+  eq $tryCaseSplitting([M, T, N], MACS, QILR, mtTPS, mtTPS, S, INDENT, N', NL, BD) =
                                                  [QILR, MACS, false] [print "No more cs available"] .
-  ceq $tryCaseSplitting([M, T, s(N)], MACS, QILR, ([T', ctf] TPS), TPS', S, INDENT, N', NL) =
+  ceq $tryCaseSplitting([M, T, s(N)], MACS, QILR, ([T', ctf] TPS), TPS', S, INDENT, N', NL, BD) =
              if B
              then [QIL'', MACS'', true]
-             else $tryCaseSplitting([M, T, s(N)], MACS, QIL'', TPS, TPS', S, INDENT, s(N'), NL)
+             else $tryCaseSplitting([M, T, s(N)], MACS, QIL'', TPS, TPS', S, INDENT, s(N'), NL, BD)
              fi
    if not hasCEVS(TPS) /\
       Eq := getEq(T') /\
@@ -1847,7 +1847,7 @@ fmod OPEN-CLOSE-PARSER is
       M'' := createCTFmodFalse(M, Eq) /\
       QIL := printCtfComm(M, Q, Eq, INDENT) /\
       [QIL', MACS'', B] := tryCaseSplitting*([M', T, N] [M'', T, N],
-                                              MACS', S, s(INDENT), 1, NL) /\
+                                              MACS', S, s(INDENT), 1, NL, BD) /\
       QIL'' := indent(INDENT)
                if B
                then '-- qid(S) ' '- ' metaPrettyPrint(sigOnly(M), T, po) ' '- 'Success '\n
@@ -1855,10 +1855,10 @@ fmod OPEN-CLOSE-PARSER is
                     metaPrettyPrint(sigOnly(M), T, po) ' '- 'Failure '\n
                fi
                QIL QIL' [print "Case splitting true-false 1 applied " Eq " - " B] .
-  ceq $tryCaseSplitting([M, T, s(N)], MACS, QILR, ([T', term] TPS), TPS', S, INDENT, N', NL) =
+  ceq $tryCaseSplitting([M, T, s(N)], MACS, QILR, ([T', term] TPS), TPS', S, INDENT, N', NL, BD) =
              if B
              then [QIL'', MACS'', true]
-             else $tryCaseSplitting([M, T, s(N)], MACS, QIL'', TPS, TPS', S, INDENT, s(N'), NL)
+             else $tryCaseSplitting([M, T, s(N)], MACS, QIL'', TPS, TPS', S, INDENT, s(N'), NL, BD)
              fi
    if not hasCEVS(TPS) /\
       | MACS', Q | := addNewMac(MACS, M, T') /\
@@ -1869,7 +1869,7 @@ fmod OPEN-CLOSE-PARSER is
       ML := createModules(M, T', TL) /\
       ITL := createITL(ML, T, N) /\
       QIL := printCtfTermComm(M, Q, T', INDENT) /\
-      [QIL', MACS'', B] := tryCaseSplitting*(ITL, MACS', S, s(INDENT), 1, NL) /\
+      [QIL', MACS'', B] := tryCaseSplitting*(ITL, MACS', S, s(INDENT), 1, NL, BD) /\
       EqS := getEqs(M) /\
       QIL'' := indent(INDENT)
                if B
@@ -1879,10 +1879,10 @@ fmod OPEN-CLOSE-PARSER is
                fi
                QIL QIL' [print "Case splitting term applied " T' " - " B " " TPS " - " TPS'] .
   ***********
-  ceq $tryCaseSplitting([M, T, s(N)], MACS, QILR, mtTPS, ([T', ctf] TPS), S, INDENT, N', NL) =
+  ceq $tryCaseSplitting([M, T, s(N)], MACS, QILR, mtTPS, ([T', ctf] TPS), S, INDENT, N', NL, BD) =
              if B
              then [QIL'', MACS'', true]
-             else $tryCaseSplitting([M, T, s(N)], MACS, QIL'', mtTPS, TPS, S, INDENT, s(N'), NL)
+             else $tryCaseSplitting([M, T, s(N)], MACS, QIL'', mtTPS, TPS, S, INDENT, s(N'), NL, BD)
              fi
    if not hasCEVS(TPS) /\
       Eq := getEq(T') /\
@@ -1891,7 +1891,7 @@ fmod OPEN-CLOSE-PARSER is
       M'' := createCTFmodFalse(M, Eq) /\
       QIL := printCtfComm(M, Q, Eq, INDENT) /\
       [QIL', MACS'', B] := tryCaseSplitting*([M', T, N] [M'', T, N],
-                                              MACS', S, s(INDENT), 1, NL) /\
+                                              MACS', S, s(INDENT), 1, NL, BD) /\
       EqS := getEqs(M') /\
       QIL'' := indent(INDENT)
                if B
@@ -1900,10 +1900,10 @@ fmod OPEN-CLOSE-PARSER is
                     metaPrettyPrint(sigOnly(M), T, po) ' '- 'Failure '\n
                fi
                QIL QIL' [print "Case splitting true-false 2 applied " Eq " - " B " - " TPS] .
-  ceq $tryCaseSplitting([M, T, s(N)], MACS, QILR, mtTPS, ([T', term] TPS), S, INDENT, N', NL) =
+  ceq $tryCaseSplitting([M, T, s(N)], MACS, QILR, mtTPS, ([T', term] TPS), S, INDENT, N', NL, BD) =
              if B
              then [QIL'', MACS'', true]
-             else $tryCaseSplitting([M, T, s(N)], MACS, QIL'', mtTPS, TPS, S, INDENT, s(N'), NL)
+             else $tryCaseSplitting([M, T, s(N)], MACS, QIL'', mtTPS, TPS, S, INDENT, s(N'), NL, BD)
              fi
    if not hasCEVS(TPS) /\
       | MACS', Q | := addNewMac(MACS, M, T') /\
@@ -1914,7 +1914,7 @@ fmod OPEN-CLOSE-PARSER is
       ML := createModules(M, T', TL) /\
       ITL := createITL(ML, T, N) /\
       QIL := printCtfTermComm(M, Q, T', INDENT) /\
-      [QIL', MACS'', B] := tryCaseSplitting*(ITL, MACS', S, s(INDENT), 1, NL) /\
+      [QIL', MACS'', B] := tryCaseSplitting*(ITL, MACS', S, s(INDENT), 1, NL, BD) /\
       EqS := getEqs(M) /\
       QIL'' := indent(INDENT)
                if B
@@ -1924,10 +1924,10 @@ fmod OPEN-CLOSE-PARSER is
                fi
                QIL QIL' [print "Case splitting term applied " T' " - " B] .
   ****************** CEVS *************
-  ceq $tryCaseSplitting([M, T, s(N)], MACS, QILR, ([T', cevs] TPS), TPS', S, INDENT, N', NL) =
+  ceq $tryCaseSplitting([M, T, s(N)], MACS, QILR, ([T', cevs] TPS), TPS', S, INDENT, N', NL, BD) =
              if B
              then [QIL'', MACS'', true]
-             else $tryCaseSplitting([M, T, s(N)], MACS, QIL'', TPS, TPS', S, INDENT, s(N'), NL)
+             else $tryCaseSplitting([M, T, s(N)], MACS, QIL'', TPS, TPS', S, INDENT, s(N'), NL, BD)
              fi
    if | MACS', Q | := addNewMac(MACS, M, T') /\
       Ty := getType(metaNormalize(sigOnly(M), T')) /\
@@ -1936,7 +1936,7 @@ fmod OPEN-CLOSE-PARSER is
       ML := createModules(M, T', TL') /\
       ITL := createITL(ML, T, N) /\
       QIL := printCEVS(M, Q, T') /\
-      [QIL', MACS'', B] := tryCaseSplitting*(ITL, MACS', S, s(INDENT), 1, NL) /\
+      [QIL', MACS'', B] := tryCaseSplitting*(ITL, MACS', S, s(INDENT), 1, NL, BD) /\
       ODS := getOps(M) /\
       EqS := getEqs(M) /\
       QIL'' := indent(INDENT)
@@ -1946,10 +1946,10 @@ fmod OPEN-CLOSE-PARSER is
                     metaPrettyPrint(sigOnly(M), T, po) ' '- 'Failure '\n
                fi
                QIL QIL' [print "Case splitting cevs term applied " T' " - " B " - " TL'] .
-  ceq $tryCaseSplitting([M, T, s(N)], MACS, QILR, mtTPS, ([T', cevs] TPS'), S, INDENT, N', NL) =
+  ceq $tryCaseSplitting([M, T, s(N)], MACS, QILR, mtTPS, ([T', cevs] TPS'), S, INDENT, N', NL, BD) =
              if B
              then [QIL'', MACS'', true]
-             else $tryCaseSplitting([M, T, s(N)], MACS, QIL'', mtTPS, TPS', S, INDENT, s(N'), NL)
+             else $tryCaseSplitting([M, T, s(N)], MACS, QIL'', mtTPS, TPS', S, INDENT, s(N'), NL, BD)
              fi
    if | MACS', Q | := addNewMac(MACS, M, T') /\
       Ty := getType(metaNormalize(sigOnly(M), T')) /\
@@ -1958,7 +1958,7 @@ fmod OPEN-CLOSE-PARSER is
       ML := createModules(M, T', TL') /\
       ITL := createITL(ML, T, N) /\
       QIL := printCEVS(M, Q, T') /\
-      [QIL', MACS'', B] := tryCaseSplitting*(ITL, MACS', S, s(INDENT), 1, NL) /\
+      [QIL', MACS'', B] := tryCaseSplitting*(ITL, MACS', S, s(INDENT), 1, NL, BD) /\
       QIL'' := indent(INDENT)
                if B
                then '-- qid(S) ' '- ' metaPrettyPrint(sigOnly(M), T, po) ' '- 'Success '\n
@@ -1967,10 +1967,10 @@ fmod OPEN-CLOSE-PARSER is
                fi
                QIL QIL' [print "Case splitting cevs term applied " T' " - " B] .
   *** CESV
-  ceq $tryCaseSplitting([M, T, s(N)], MACS, QILR, ([T', cesv] TPS), TPS', S, INDENT, N', NL) =
+  ceq $tryCaseSplitting([M, T, s(N)], MACS, QILR, ([T', cesv] TPS), TPS', S, INDENT, N', NL, BD) =
              if B
              then [QIL'', MACS'', true]
-             else $tryCaseSplitting([M, T, s(N)], MACS, QIL'', TPS, TPS', S, INDENT, s(N'), NL)
+             else $tryCaseSplitting([M, T, s(N)], MACS, QIL'', TPS, TPS', S, INDENT, s(N'), NL, BD)
              fi
    if | MACS', Q | := addNewMac(MACS, M, T') /\
       Ty := getType(metaNormalize(sigOnly(M), T')) /\
@@ -1979,7 +1979,7 @@ fmod OPEN-CLOSE-PARSER is
       ML := createModules(M, T', TL') /\
       ITL := createITL(ML, T, N) /\
       QIL := printCEVS(M, Q, T') /\
-      [QIL', MACS'', B] := tryCaseSplitting*(ITL, MACS', S, s(INDENT), 1, NL) /\
+      [QIL', MACS'', B] := tryCaseSplitting*(ITL, MACS', S, s(INDENT), 1, NL, BD) /\
       ODS := getOps(M) /\
       EqS := getEqs(M) /\
       QIL'' := indent(INDENT)
@@ -1989,10 +1989,10 @@ fmod OPEN-CLOSE-PARSER is
                     metaPrettyPrint(sigOnly(M), T, po) ' '- 'Failure '\n
                fi
                QIL QIL' [print "Case splitting cevs term applied " T' " - " B " - " TL'] .
-  ceq $tryCaseSplitting([M, T, s(N)], MACS, QILR, mtTPS, ([T', cesv] TPS'), S, INDENT, N', NL) =
+  ceq $tryCaseSplitting([M, T, s(N)], MACS, QILR, mtTPS, ([T', cesv] TPS'), S, INDENT, N', NL, BD) =
              if B
              then [QIL'', MACS'', true]
-             else $tryCaseSplitting([M, T, s(N)], MACS, QIL'', mtTPS, TPS', S, INDENT, s(N'), NL)
+             else $tryCaseSplitting([M, T, s(N)], MACS, QIL'', mtTPS, TPS', S, INDENT, s(N'), NL, BD)
              fi
    if | MACS', Q | := addNewMac(MACS, M, T') /\
       Ty := getType(metaNormalize(sigOnly(M), T')) /\
@@ -2001,7 +2001,7 @@ fmod OPEN-CLOSE-PARSER is
       ML := createModules(M, T', TL') /\
       ITL := createITL(ML, T, N) /\
       QIL := printCEVS(M, Q, T') /\
-      [QIL', MACS'', B] := tryCaseSplitting*(ITL, MACS', S, s(INDENT), 1, NL) /\
+      [QIL', MACS'', B] := tryCaseSplitting*(ITL, MACS', S, s(INDENT), 1, NL, BD) /\
       QIL'' := indent(INDENT)
                if B
                then '-- qid(S) ' '- ' metaPrettyPrint(sigOnly(M), T, po) ' '- 'Success '\n
@@ -2034,11 +2034,11 @@ fmod OPEN-CLOSE-PARSER is
   ***(
    Function that traverses the ITL to check whether it can be discharged.
   )
-  op tryCaseSplitting* : ITL Macros String Nat Nat NatList -> IR .
-  ceq tryCaseSplitting*(IT ITL, MACS, S, INDENT, N, NL) = [QIL QIL', MACS'', B and B']
-   if [QIL, MACS', B] := tryCaseSplitting(IT, MACS, nil, S + "-" + string(N, 10), INDENT, NL N) /\
-      [QIL', MACS'', B'] := tryCaseSplitting*(ITL, MACS', S, INDENT, s(N), NL) .
-  eq tryCaseSplitting*(nilITL, MACS, S, INDENT, N, NL) = [nil, MACS, true] .
+  op tryCaseSplitting* : ITL Macros String Nat Nat NatList Bounds -> IR .
+  ceq tryCaseSplitting*(IT ITL, MACS, S, INDENT, N, NL, BD) = [QIL QIL', MACS'', B and B']
+   if [QIL, MACS', B] := tryCaseSplitting(IT, MACS, nil, S + "-" + string(N, 10), INDENT, NL N, BD) /\
+      [QIL', MACS'', B'] := tryCaseSplitting*(ITL, MACS', S, INDENT, s(N), NL, BD) .
+  eq tryCaseSplitting*(nilITL, MACS, S, INDENT, N, NL, BD) = [nil, MACS, true] .
 
   ***(
    Function that, given an equality, generates all the possible case splittings for it.
@@ -2631,22 +2631,22 @@ and \verb"sizeTL" just computes the size of a list of terms:
   ---                              getEqTermsWithImps                                 ---
   ---------------------------------------------------------------------------------------
 
-  op getEqTermsWithImps : Module Term -> TermSet .
-  ceq getEqTermsWithImps(M, T) = getEqTermsWithImps*(M, T, TL)
+  op getEqTermsWithImps : Module Term Bounds -> TermSet .
+  ceq getEqTermsWithImps(M, T, BD) = getEqTermsWithImps*(M, T, TL, BD)
    if TL := getHypotheses(M) .
 
-  op getEqTermsWithImps* : Module Term TermList -> TermSet .
-  eq getEqTermsWithImps*(M, T, empty) = emptyTermSet .
-  ceq getEqTermsWithImps*(M, Q[TL], (Q[TL'], TL'')) =
+  op getEqTermsWithImps* : Module Term TermList Bounds -> TermSet .
+  eq getEqTermsWithImps*(M, T, empty, BD) = emptyTermSet .
+  ceq getEqTermsWithImps*(M, Q[TL], (Q[TL'], TL''), BD) =
                getEqualityTerms(M, reduce(M, '_implies_[substitute(Q[TL'], SB), Q[TL]]), Q[TL]) |
-               getEqTermsWithImps*(M, Q[TL], TL'')
+               getEqTermsWithImps*(M, Q[TL], TL'', BD)
    if SB := basicSB*(TL', TL) . *** [print "Implication with " Q "(" TL' ") - " SB] .
-  ceq getEqTermsWithImps*(M, T, (T', TL)) = getEqTermWithImpsInst(M, T, TSPS) |
-                                            getEqTermsWithImps*(M, T, TL)
-   if numVars(T') <= numInstVars /\
+  ceq getEqTermsWithImps*(M, T, (T', TL), BD) = getEqTermWithImpsInst(M, T, TSPS) |
+                                            getEqTermsWithImps*(M, T, TL, BD)
+   if numVars(T') <= niv(BD) /\
       TSPS := allIns(M, [T', none, getLabel(M, T')]) [owise] .
-  ceq getEqTermsWithImps*(M, T, (T', TL)) = getEqualityTerms(M, T1, T) |
-                                            getEqTermsWithImps*(M, T, TL)
+  ceq getEqTermsWithImps*(M, T, (T', TL), BD) = getEqualityTerms(M, T1, T) |
+                                            getEqTermsWithImps*(M, T, TL, BD)
    if T1 := reduce(M, '_implies_[T', T]) [owise] . *** print "Implication owise with " T' " - " T1] .
 
   op getEqTermWithImpsInst : Module Term TermSubPairSet -> TermSet .
@@ -2851,16 +2851,16 @@ and \verb"sizeTL" just computes the size of a list of terms:
   ***(
    Function that uses implications in order to generate new case splittings.
   )
-  op tryImplication : Module Term TermList -> ImpTryRes [memo] .
-  eq tryImplication(M, T, TL) = tryImplication(M, T, TL, extraImpLevels) .
+  op tryImplication : Module Term TermList Bounds -> ImpTryRes [memo] .
+  eq tryImplication(M, T, TL, BD) = tryImplication(M, T, TL, eil(BD), BD) .
 
-  op tryImplication : Module Term TermList Nat -> ImpTryRes .
-  ceq tryImplication(M, Q[TL], (TL1, Q[TL'], TL2), N) =
+  op tryImplication : Module Term TermList Nat Bounds -> ImpTryRes .
+  ceq tryImplication(M, Q[TL], (TL1, Q[TL'], TL2), N, BD) =
                                     if T'' == 'true.Bool
                                     then [IP, true]
                                     else $tryImplication(M, '_implies_[T', Q[TL]],
                                                          (TL1, Q[TL'], TL2),
-                                                         (TL1, Q[TL'], TL2), IP, N, false)
+                                                         (TL1, Q[TL'], TL2), IP, N, false, BD)
                                     fi
    if SB := basicSB*(TL', TL) /\
       T' := substitute(Q[TL'], SB) /\
@@ -2871,30 +2871,30 @@ and \verb"sizeTL" just computes the size of a list of terms:
   *** No hypothesis with the same head as the goal (e.g. a goal proven without induction,
   *** or a base case): the lemmas are tried directly on the goal, first as above and then
   *** with the extended search, which can chain several lemmas.
-  ceq tryImplication(M, T, TL, N) =
-        if B then [IPL, true] else $tryImplication(M, T, TL, TL, nilIPL, extraImpLevelsNoInd, true) fi
-   if [IPL, B] := $tryImplication(M, T, TL, TL, nilIPL, N, false) [owise] .
+  ceq tryImplication(M, T, TL, N, BD) =
+        if B then [IPL, true] else $tryImplication(M, T, TL, TL, nilIPL, eiln(BD), true, BD) fi
+   if [IPL, B] := $tryImplication(M, T, TL, TL, nilIPL, N, false, BD) [owise] .
 
   *** The Boolean says whether the extended search is used: substitutions obtained by
   *** matching the atoms of the lemma with those of the goal (besides equalities).
-  op $tryImplication : Module Term TermList TermList ImpPairList Nat Bool -> ImpTryRes .
-  eq $tryImplication(M, T, empty, TL, IPL', N, B) = [nilIPL, false] .
-  eq $tryImplication(M, T, TL, TL', IPL', 0, B) = [nilIPL, false] .
-  ceq $tryImplication(M, T, (T', TL), TL', IPL', s(N), B) = [IPL' [T'', Q, SB'], true]
+  op $tryImplication : Module Term TermList TermList ImpPairList Nat Bool Bounds -> ImpTryRes .
+  eq $tryImplication(M, T, empty, TL, IPL', N, B, BD) = [nilIPL, false] .
+  eq $tryImplication(M, T, TL, TL', IPL', 0, B, BD) = [nilIPL, false] .
+  ceq $tryImplication(M, T, (T', TL), TL', IPL', s(N), B, BD) = [IPL' [T'', Q, SB'], true]
    if (SB + SBS) := preSubstitution(M, T', T, B) /\
       T1 := substitute(T', SB) /\
-      numVars(T1) <= numInstVars /\
+      numVars(T1) <= niv(BD) /\
       [T'', SB', Q] TSPS := allIns(M, [T1, SB, getLabel(M, T')]) /\
       reduce(M, '_implies_[T'', T]) == 'true.Bool .
   *** several lemmas: the implications found in the recursive call are kept
-  ceq $tryImplication(M, T, (T', TL), TL', IPL', s(s(N)), B) = [IPL, true]
+  ceq $tryImplication(M, T, (T', TL), TL', IPL', s(s(N)), B, BD) = [IPL, true]
    if (SB + SBS) := preSubstitution(M, T', T, B) /\
       T1 := substitute(T', SB) /\
-      numVars(T1) <= numInstVars /\
+      numVars(T1) <= niv(BD) /\
       [T'', SB', Q] TSPS := allIns(M, [T1, SB, getLabel(M, T')]) /\
       T'' =/= T /\
-      [IPL, true] := $tryImplication(M, '_implies_[T'', T], TL', TL', IPL' [T'', Q, SB'], s(N), B) .
-  eq $tryImplication(M, T, (T', TL), TL', IPL', s(N), B) = $tryImplication(M, T, TL, TL', IPL', s(N), B) [owise] .
+      [IPL, true] := $tryImplication(M, '_implies_[T'', T], TL', TL', IPL' [T'', Q, SB'], s(N), B, BD) .
+  eq $tryImplication(M, T, (T', TL), TL', IPL', s(N), B, BD) = $tryImplication(M, T, TL, TL', IPL', s(N), B, BD) [owise] .
 
   ***(
    Function that generates all possible instantiations.

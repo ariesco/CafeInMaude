@@ -263,6 +263,7 @@ mod CIMPA-IO is
  var  B : Bool .
  var  G : Goal .
  var  BTL : Nat .
+ vars BD BD' : Bounds .
 
  ***        ***
  *** States ***
@@ -304,7 +305,7 @@ mod CIMPA-IO is
  *** Goals previously proven
  op provenGoals:_ : EquationSet -> Attribute [ctor gather (&)] .
  *** Bound in the number of levels for backtracking
- op backtrackLevels:_ : Nat -> Attribute [ctor] .
+ op bounds:_ : Bounds -> Attribute [ctor] .
  *** Undo: what is needed to revert the next command (the current values of the small
  *** attributes and the current goal) and the stack of commands that can be reverted.
  op prev:_ : Delta -> Attribute [ctor] .
@@ -445,7 +446,7 @@ mod CIMPA-IO is
  op initCiMPA-AtS : -> AttributeSet .
  eq initCiMPA-AtS = scoreinfo: mtSIM, ptree: mtPT, po: finished, tasks: mtTQueue,
                     mios: noOccupation, cores: 1, indVar: noVar, macros: mtMacros,
-                    proof: "", provenGoals: none, backtrackLevels: 6,
+                    proof: "", provenGoals: none, bounds: initBounds,
                     prev: noDelta, undo: nilDelta .
 
  ***                        ***
@@ -485,8 +486,8 @@ mod CIMPA-IO is
  ***                                  ***
  crl [set-backtrack-bound] :
      < cafeInMaude : CIM | state: executeComm, input: ('set-backtrack-bound_.['token[T]], TL),
-                           backtrackLevels: N, AtS >
-  => < cafeInMaude : CIM | state: print&updateCores, input: TL, backtrackLevels: N', AtS >
+                           bounds: BD, AtS >
+  => < cafeInMaude : CIM | state: print&updateCores, input: TL, bounds: setBound(BD, "backtrack", N'), AtS >
      write(stdout, cafeInMaude, "\nBound for backtracking set to " + S + ".\n\n")
   if S := string(downQid(T)) /\
      N' := rat(S, 10) /\
@@ -503,6 +504,48 @@ mod CIMPA-IO is
   => < cafeInMaude : CIM | state: print&executeComm, input: TL, AtS >
      write(stdout, cafeInMaude, errorStr + "the argument must be greater than 0.\n")
   if rat(string(downQid(T)), 10) == 0 .
+
+ ***                        ***
+ ***       SET BOUND        ***
+ ***                        ***
+ *** set-bound NAME N . changes one of the bounds of the proof generator
+ crl [set-bound] :
+     < cafeInMaude : CIM | state: executeComm, input: ('set-bound__.['token[T], 'token[T']], TL),
+                           bounds: BD, AtS >
+  => < cafeInMaude : CIM | state: print&executeComm, input: TL, bounds: BD', AtS >
+     write(stdout, cafeInMaude, "\nBound " + S + " set to " + S' + ".\n\n")
+  if S := string(downQid(T)) /\
+     S' := string(downQid(T')) /\
+     N := rat(S', 10) /\
+     (S =/= "backtrack" or N > 0) /\
+     BD' := setBound(BD, S, N) .
+
+ *** as set-backtrack-bound, the bound for backtracking must be greater than 0
+ crl [set-bound-backtrack-0] :
+     < cafeInMaude : CIM | state: executeComm, input: ('set-bound__.['token[T], 'token[T']], TL), AtS >
+  => < cafeInMaude : CIM | state: print&executeComm, input: TL, AtS >
+     write(stdout, cafeInMaude, errorStr + "the bound for backtracking must be greater than 0.\n")
+  if string(downQid(T)) == "backtrack" /\
+     rat(string(downQid(T')), 10) == 0 .
+
+ crl [set-bound-no-name] :
+     < cafeInMaude : CIM | state: executeComm, input: ('set-bound__.['token[T], 'token[T']], TL), AtS >
+  => < cafeInMaude : CIM | state: print&executeComm, input: TL, AtS >
+     write(stdout, cafeInMaude, errorStr + "unknown bound " + S + " (the bounds are " + boundNames + ").\n")
+  if S := string(downQid(T)) /\
+     not (setBound(initBounds, S, 0) :: Bounds) .
+
+ crl [set-bound-no-nat] :
+     < cafeInMaude : CIM | state: executeComm, input: ('set-bound__.['token[T], 'token[T']], TL), AtS >
+  => < cafeInMaude : CIM | state: print&executeComm, input: TL, AtS >
+     write(stdout, cafeInMaude, errorStr + "the value must be a natural number.\n")
+  if setBound(initBounds, string(downQid(T)), 0) :: Bounds /\
+     not (rat(string(downQid(T')), 10) :: Nat) .
+
+ rl [show-bounds] :
+     < cafeInMaude : CIM | state: executeComm, input: ('show-bounds`..@Command@, TL), bounds: BD, AtS >
+  => < cafeInMaude : CIM | state: print&executeComm, input: TL, bounds: BD, AtS >
+     write(stdout, cafeInMaude, "\nBounds:" + printBounds(BD)) .
 
  ***                        ***
  ***      UPDATE CORES      ***
@@ -1006,10 +1049,10 @@ mod CIMPA-IO is
  ***          GENERATE          ***
  ***                            ***
  crl [generate-proof] :
-     < cafeInMaude : CIM | state: executeComm, backtrackLevels: BTL, input: (':infer-proof_.['token[T]], TL),
+     < cafeInMaude : CIM | state: executeComm, bounds: BD, input: (':infer-proof_.['token[T]], TL),
                            po: finished, ptree: PT, scoreinfo: SIM, tasks: TQ,
                            proof: SP, current: M, indVar: MV, provenGoals: PROVEN, AtS >
-  => < cafeInMaude : CIM | state: computing, backtrackLevels: BTL, input: TL, po: nil, ptree: PT'', scoreinfo: SIM,
+  => < cafeInMaude : CIM | state: computing, bounds: BD, input: TL, po: nil, ptree: PT'', scoreinfo: SIM,
                            tasks: TQ', proof: (SP + S), current: M, indVar: V, provenGoals: PROVEN, AtS >
   if Q := downQid(T) /\
      SIS $ M1, M2, (TL1, T1, TL2)$ := SIM[Q] /\
@@ -1021,7 +1064,7 @@ mod CIMPA-IO is
           "\n:ind on (" + string(metaPrettyPrint(sigOnly(M), V, po)) + ")" +
           "\n:apply(si)" /\
      PT'' := addProvenGoals(PT', PROVEN, V) /\
-     TQ' := taskQueueForInductiveCases(PT'', PO, SIS, mtMacros, BTL) [print "infer1"] .
+     TQ' := taskQueueForInductiveCases(PT'', PO, SIS, mtMacros, BD) [print "infer1"] .
 
      var TT TT' TT'' : Term .
      var Q'' : Qid .
@@ -1052,10 +1095,10 @@ mod CIMPA-IO is
      S := "\n:goal{\n" + printTokens(printEqS(M, EqS, ')) + "}" [print "infer2"] .
 
  crl [infer-proof-with-goal] :
-     < cafeInMaude : CIM | state: executeComm, backtrackLevels: BTL, input: (':infer-proof_.['token[T]], TL),
+     < cafeInMaude : CIM | state: executeComm, bounds: BD, input: (':infer-proof_.['token[T]], TL),
                            po: nil, ptree: PT, scoreinfo: SIM, macros: MACS, tasks: TQ,
                            indVar: MV, proof: SP, provenGoals: PROVEN, AtS >
-  => < cafeInMaude : CIM | state: computing, backtrackLevels: BTL, input: TL, po: finished, ptree: mtPT, scoreinfo: SIM,
+  => < cafeInMaude : CIM | state: computing, bounds: BD, input: TL, po: finished, ptree: mtPT, scoreinfo: SIM,
                            macros: MACS, tasks: TQ', indVar: V, proof: (SP + S),
                            provenGoals: PROVEN, AtS >
   if Q := downQid(T) /\
@@ -1067,15 +1110,15 @@ mod CIMPA-IO is
      S := "\n:ind on (" + string(metaPrettyPrint(sigOnly(M), V, po)) + ")" +
           "\n:apply(si)" /\
      PT'' := addProvenGoals(PT', PROVEN, V) /\
-     TQ' := taskQueueForInductiveCases(PT'', PO, SIS, MACS, BTL) [print "infer3"] .
+     TQ' := taskQueueForInductiveCases(PT'', PO, SIS, MACS, BD) [print "infer3"] .
 
  *** The goal does not require induction: the goals previously proven are added as lemmas
  *** and the proof is developed from the root, starting with the theorem of constants.
  crl [infer-proof-without-induction] :
-     < cafeInMaude : CIM | state: executeComm, backtrackLevels: BTL, input: (':infer-proof_.['token[T]], TL),
+     < cafeInMaude : CIM | state: executeComm, bounds: BD, input: (':infer-proof_.['token[T]], TL),
                            po: nil, ptree: PT, scoreinfo: SIM, macros: MACS, tasks: TQ,
                            provenGoals: PROVEN, AtS >
-  => < cafeInMaude : CIM | state: computing, backtrackLevels: BTL, input: TL, po: finished, ptree: mtPT, scoreinfo: SIM,
+  => < cafeInMaude : CIM | state: computing, bounds: BD, input: TL, po: finished, ptree: mtPT, scoreinfo: SIM,
                            macros: MACS, tasks: TQ', provenGoals: PROVEN, AtS >
   if Q := downQid(T) /\
      SIS := SIM[Q] /\
@@ -1083,13 +1126,13 @@ mod CIMPA-IO is
      M := getMod(PT, nil) /\
      indRequired(SIS, M, T') == empty /\
      PT' := addProvenGoalsNoInd(PT, PROVEN) /\
-     TQ' := taskQueueForInductiveCases(PT', nil, SIS, MACS, BTL) .
+     TQ' := taskQueueForInductiveCases(PT', nil, SIS, MACS, BD) .
 
  *** Currently not fully supported by Maude due to blocking I/O
  crl [infer-proof] :
-     < cafeInMaude : CIM | state: executeComm, backtrackLevels: BTL, input: (':infer-proof_.['token[T]], TL), proof: SP,
+     < cafeInMaude : CIM | state: executeComm, bounds: BD, input: (':infer-proof_.['token[T]], TL), proof: SP,
                            po: NL y PO, ptree: PT, scoreinfo: SIM, macros: MACS, tasks: TQ, AtS >
-  => < cafeInMaude : CIM | state: computing, backtrackLevels: BTL, input: TL, proof: (SP + S), po: PO, ptree: PT,
+  => < cafeInMaude : CIM | state: computing, bounds: BD, input: TL, proof: (SP + S), po: PO, ptree: PT,
                            scoreinfo: SIM, macros: MACS, tasks: TQ [NL, 'OPEN-CLOSE-PARSER, T'], AtS >
   if NL =/= nil /\
      Q := downQid(T) /\
@@ -1099,7 +1142,7 @@ mod CIMPA-IO is
      MNL := upTerm(NL) /\
      MSIS := upTerm(SIS') /\
      MMACS := upTerm(MACS) /\
-     T' := 'developProof[MPT, MNL, MSIS, MMACS, upTerm(BTL)] /\
+     T' := 'developProof[MPT, MNL, MSIS, MMACS, upTerm(btl(BD)), upTerm(BD)] /\
      S := "\npostpone ." .
 
  ***                        ***
@@ -1151,14 +1194,14 @@ mod CIMPA-IO is
  ***                        ***
  crl [help] :
      < cafeInMaude : CIM | state: executeComm, input: (':help`..@Command@, TL),
-                           ptree: PT, po: (NL y PO), AtS >
-  => < cafeInMaude : CIM | state: print&executeComm, input: TL, ptree: PT, po: (NL y PO), AtS >
+                           ptree: PT, po: (NL y PO), bounds: BD, AtS >
+  => < cafeInMaude : CIM | state: print&executeComm, input: TL, ptree: PT, po: (NL y PO), bounds: BD, AtS >
      write(stdout, cafeInMaude, S)
   if M := getMod(PT, NL) /\
      eq T = 'true.Bool [AttS] . := getGoal(PT, NL) /\
      T' := getTerm(metaReduce(M, T)) /\
      TrS := getEqualityTerms(M, T) /\
-     TrS' := getEqTermsWithImps(M, T) /\
+     TrS' := getEqTermsWithImps(M, T, BD) /\
      TPS := processEqualityTerm*(M, TrS) /\
      TPS' := processEqualityTerm*(M, TrS' - TrS) /\
      TPS'' := (TPS' - TPS) /\

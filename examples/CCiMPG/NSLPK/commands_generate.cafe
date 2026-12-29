@@ -32,6 +32,6 @@ load ../examples/CCiMPG/NSLPK/commands_generate.cafe .
 eof
 
 Suggested configuration:
-  eq backtrackLevels = 6 .
-  eq numInstVars = 2 .
-  eq extraImpLevels = 1 .
+  set-bound backtrack 6 .
+  set-bound inst-vars 2 .
+  set-bound imp-levels 1 .
