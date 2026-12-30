@@ -5,7 +5,7 @@ fmod OPEN-CLOSE-PARSER is
  pr CafePARSER .
  pr TRIAL-PAIR .
  pr SUBS .
- pr EQCHECK .
+ pr REFUTE .
 
  vars M M' M'' M''' M1 M2 M3 TOP TOP' FLAT FLAT' : Module .
  vars PSM SM VM : SortMap . **** PSM: Principal Sort Map
@@ -98,6 +98,10 @@ fmod OPEN-CLOSE-PARSER is
  eq traverse('red_.['CafeBubble[T]], < QIL, TrS, TL, TL' >) =
                                    < QIL, TrS, (TL, 'red_.['CafeBubble[T]]), (TL', 'red_.['CafeBubble[T]]) > .
  eq traverse(':goal`{_`}[T], < QIL, TrS, TL, TL' >) = < QIL, TrS, TL, (TL', ':goal`{_`}[T]) > .
+ eq traverse(':refute`[_`]`{_`}.['CafeBubble[T], 'CafeBubble[T']], < QIL, TrS, TL, TL' >) =
+                                                                < QIL, TrS, TL, (TL', ':refute`[_`]`{_`}.[T, T']) > .
+ eq traverse(':refute`[_`]`{_`}_.['CafeBubble[T], 'CafeBubble[T'], 'CafeToken[T'']], < QIL, TrS, TL, TL' >) =
+                                                                < QIL, TrS, TL, (TL', ':refute`[_`]`{_`}_.[T, T', T'']) > .
  eq traverse(':check-eqs`[_`].['CafeBubble[T]], < QIL, TrS, TL, TL' >) = < QIL, TrS, TL, (TL', ':check-eqs`[_`].[T]) > .
  eq traverse(':check-eqs`[_`]_.['CafeBubble[T], 'CafeToken[T']], < QIL, TrS, TL, TL' >) =
                                                                 < QIL, TrS, TL, (TL', ':check-eqs`[_`]_.[T, T']) > .
@@ -155,6 +159,13 @@ fmod OPEN-CLOSE-PARSER is
  ceq processRedThCommands(M, ('red_.['CafeBubble[T]], TL), P, V, MACS, PO, VS, SIM, BD) =
            QIL processRedThCommands(M, TL, P, V, MACS, PO, VS, SIM, BD)
   if QIL := evalRedCommand(M, T, VS) .
+ ceq processRedThCommands(M, (':refute`[_`]`{_`}.[T, T'], TL), P, V, MACS, PO, VS, SIM, BD) =
+           QIL processRedThCommands(M, TL, P, V, MACS, PO, VS, SIM, BD)
+  if QIL := evalRefute(M, T, T', 1000, VS) .
+ ceq processRedThCommands(M, (':refute`[_`]`{_`}_.[T, T', T''], TL), P, V, MACS, PO, VS, SIM, BD) =
+           QIL processRedThCommands(M, TL, P, V, MACS, PO, VS, SIM, BD)
+  if N := rat(string(downQid(T'')), 10) /\
+     QIL := evalRefute(M, T, T', N, VS) .
  ceq processRedThCommands(M, (':check-eqs`[_`].[T], TL), P, V, MACS, PO, VS, SIM, BD) =
            QIL processRedThCommands(M, TL, P, V, MACS, PO, VS, SIM, BD)
   if QIL := evalCheckEqs(M, T, 1000, VS) .
@@ -299,6 +310,17 @@ fmod OPEN-CLOSE-PARSER is
   if QIL := downQidList(T) /\
      T' := getTerm(metaParse(sigOnly(M), VS ; varsFromQidList(QIL), QIL, anyType)) .
  eq evalCheckEqs(M, T, N, VS) = '\n 'Error: 'no 'parse 'for 'term: downQidList(T) '\n [owise] .
+
+ ***(
+  :refute command: the initial state and the property are parsed as in red.
+ )
+ op evalRefute : Module Term Term Nat VariableSet -> QidList .
+ ceq evalRefute(M, T, T', N, VS) = ec-refReport(M, T2, ec-refute(M, T1, T2, N)) '\n
+  if QIL := downQidList(T) /\
+     T1 := getTerm(metaParse(sigOnly(M), VS ; varsFromQidList(QIL), QIL, anyType)) /\
+     QIL' := downQidList(T') /\
+     T2 := getTerm(metaParse(sigOnly(M), VS ; varsFromQidList(QIL'), QIL', anyType)) .
+ eq evalRefute(M, T, T', N, VS) = '\n 'Error: 'no 'parse 'for 'the 'initial 'state 'or 'the 'property. '\n [owise] .
 
  op evalRedCommand : Module Term VariableSet -> QidList .
  ceq evalRedCommand(M, T, VS) = QIL'

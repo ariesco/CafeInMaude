@@ -481,3 +481,124 @@ fmod EQCHECK is
   eq ec-showSB(M, none) = nil .
   eq ec-showSB(M, (V <- T ; SB)) = V '= metaPrettyPrint(M, T, mixfix number rat) '`, ec-showSB(M, SB) .
 endfm
+
+*** Refuter: looks for a reachable state, and values for the other variables, in which a
+*** property reduces to false. Every constructor term of an OTS is a reachable state, so
+*** the trace, written as a term tau_n(... tau_1(init)), is a certificate: the property
+*** instantiated with it reduces to false in the original module, a single reduction that
+*** can be checked in CafeOBJ or Maude. The search is the breadth-first one of eqcheck, so
+*** the first counterexample has a shortest trace among the states explored.
+
+
+fmod REFUTE is
+  pr EQCHECK .
+
+  vars M MR : Module . vars T P C V' : Term . vars S : Sort . vars N K B : Nat .
+  vars ST R T' : Term . vars STS OBS EX TL : TermList . var V : Variable . var QL : QidList .
+  var SB : Substitution .
+  vars Q Q' : Qid . vars TY TY' : Type . var TYL : TypeList . var AS : AttrSet . var ODS : OpDeclSet .
+  var ES : EquationSet . var L : Term . var CD : Condition . var TL' : TermList .
+
+  sort EcRefOut .
+  op ec-refuted : Term Term Substitution Nat -> EcRefOut [ctor] .   *** certificate, trace, bindings, states
+  op ec-noRefutation : Nat -> EcRefOut [ctor] .
+  op ec-noStateVar : -> EcRefOut [ctor] .
+
+  *** ec-refute(module, initial state, property, number of states)
+  op ec-refute : Module Term Term Nat -> EcRefOut .
+  eq ec-refute(M, T, P, N) = ec-refute1(M, T, leastSort(M, T), P, N, ec-consts(M, getOps(M), leastSort(M, T))) .
+  op ec-refute1 : Module Term Sort Term Nat TermList -> EcRefOut .
+  eq ec-refute1(M, T, S, P, N, EX) =
+       ec-refute2(M, ec-addRec(M, ec-obs(getOps(M), getEqs(M), T, S, EX), S), T, S, P, N,
+                  ec-obs(getOps(M), getEqs(M), T, S, EX), EX) .
+  op ec-refute2 : Module Module Term Sort Term Nat TermList TermList -> EcRefOut .
+  eq ec-refute2(M, MR, T, S, P, N, OBS, EX) =
+       ec-refLoop(M, MR, P, ec-stateVar(ec-vars(P), S),
+                  ec-states(MR, T, ec-trans(getOps(M), S), OBS, EX, N, 6), OBS, EX, 0) .
+
+  *** the variable of the property that stands for the state
+  op ec-stateVar : QidList Sort -> Qid .
+  eq ec-stateVar(V QL, S) = if getType(V) == S then V else ec-stateVar(QL, S) fi .
+  eq ec-stateVar(nil, S) = 'none .
+
+  op ec-refLoop : Module Module Term Qid TermList TermList TermList Nat -> EcRefOut .
+  eq ec-refLoop(M, MR, P, 'none, STS, OBS, EX, K) = ec-noStateVar .
+  eq ec-refLoop(M, MR, P, V, empty, OBS, EX, K) = ec-noRefutation(K) .
+  eq ec-refLoop(M, MR, P, V, (ST, STS), OBS, EX, K) =
+       ec-refTry(ec-go(MR, ec-inst1(P, (V <- ec-recOf(ST))), 'true.Bool, nil, ec-remove(V, ec-vars(P)), none,
+                       ec-recOf(ST), ec-pool(MR, OBS, EX, ST), 4000),
+                 M, MR, P, V, ST, STS, OBS, EX, s K) .
+
+  *** a candidate is accepted only if the certificate reduces to false in the original module
+  op ec-refTry : EcOut Module Module Term Variable Term TermList TermList TermList Nat -> EcRefOut .
+  eq ec-refTry(ec-found(SB, T, T'), M, MR, P, V, ST, STS, OBS, EX, K) =
+       if ec-red(M, ec-inst1(P, (V <- ec-traceOf(ST) ; SB))) == 'false.Bool
+       then ec-refuted(ec-inst1(P, (V <- ec-traceOf(ST) ; SB)), ec-traceOf(ST), SB, K)
+       else ec-refLoop(M, MR, P, V, STS, OBS, EX, K) fi .
+  eq ec-refTry(ec-fail(B), M, MR, P, V, ST, STS, OBS, EX, K) = ec-refLoop(M, MR, P, V, STS, OBS, EX, K) .
+
+  *** number of transitions in a trace
+  op ec-length : Term Sort Module -> Nat .
+  eq ec-length(Q:Qid[TL], S, M) = ec-length*(TL, S, M) .
+  eq ec-length(T, S, M) = 0 [owise] .
+  op ec-length* : TermList Sort Module -> Nat .
+  eq ec-length*((T, TL), S, M) = if leastSort(M, T) == S then s ec-length(T, S, M) else ec-length*(TL, S, M) fi .
+  eq ec-length*(empty, S, M) = 0 .
+
+  *** Warnings on the assumptions of the correctness theorem (see lean/ in symbolic-ps):
+  *** - a constant in the certificate that is not a constructor and that no equation defines,
+  ***   in a sort that has constructors, is junk: the counterexample is a model of the loose
+  ***   reading of the specification, but not of its initial (mod!) reading;
+  *** - owise equations are sound only in models where the terms that no other equation
+  ***   matches are different from the ones it matches (e.g. the initial model).
+  op ec-consts : TermList -> QidList .
+  eq ec-consts(empty) = nil .
+  eq ec-consts((C:Constant, TL)) = getName(C:Constant) ec-consts(TL) .
+  eq ec-consts((V:Variable, TL)) = ec-consts(TL) .
+  eq ec-consts((Q[TL'], TL)) = ec-consts(TL') ec-consts(TL) .
+  op ec-junk : Module QidList Type -> QidList .
+  eq ec-junk(M, nil, TY) = nil .
+  eq ec-junk(M, Q QL, TY) =
+       if ec-isJunk(M, getOps(M), Q, TY) and not ec-occurs(Q, QL) then Q else nil fi ec-junk(M, QL, TY) .
+  op ec-isJunk : Module OpDeclSet Qid Type -> Bool .
+  eq ec-isJunk(M, (op Q : nil -> TY' [AS] .) ODS, Q, TY) =
+       if ec-isCtor(AS) or ec-occurs(Q, ec-tops(getEqs(M))) or TY' == TY or TY' == 'Bool
+       then ec-isJunk(M, ODS, Q, TY)
+       else ec-hasCtor(M, getOps(M), TY', Q) fi .
+  eq ec-isJunk(M, ODS, Q, TY) = false [owise] .
+  op ec-isCtor : AttrSet -> Bool .
+  eq ec-isCtor(ctor AS) = true .
+  eq ec-isCtor(AS) = false [owise] .
+  op ec-hasCtor : Module OpDeclSet Type Qid -> Bool .
+  eq ec-hasCtor(M, (op Q' : TYL -> TY' [ctor AS] .) ODS, TY, Q) =
+       if Q' =/= Q and sortLeq(M, TY', TY) then true else ec-hasCtor(M, ODS, TY, Q) fi .
+  eq ec-hasCtor(M, ODS, TY, Q) = false [owise] .
+  op ec-hasOwise : EquationSet -> Bool .
+  eq ec-hasOwise((eq L = R [owise AS] .) ES) = true .
+  eq ec-hasOwise((ceq L = R if CD [owise AS] .) ES) = true .
+  eq ec-hasOwise(ES) = false [owise] .
+  op ec-warnJunk : QidList -> QidList .
+  eq ec-warnJunk(nil) = nil .
+  eq ec-warnJunk(QL) = '\n 'Warning: 'the 'certificate 'uses 'the 'constants QL
+       '`, 'which 'are 'neither 'constructors 'nor 'defined 'by 'equations 'in 'sorts 'with 'constructors '.
+       '\n 'The 'counterexample 'is 'valid 'for 'the 'loose 'semantics '`, 'but 'not 'for 'the 'initial
+       'semantics 'of 'mod! 'unless 'they 'denote 'constructor 'terms '. [owise] .
+  op ec-warnOwise : Bool -> QidList .
+  eq ec-warnOwise(false) = nil .
+  eq ec-warnOwise(true) = '\n 'Warning: 'the 'module 'has 'owise 'equations '. '\n 'The 'counterexample 'is 'valid
+       'only 'in 'models 'where 'the 'constants 'of 'the 'certificate 'are 'different 'from 'the 'terms
+       'matched 'by 'the 'other 'equations '`, 'as 'in 'the 'initial 'model '. .
+
+  op ec-refReport : Module Term EcRefOut -> QidList .
+  eq ec-refReport(M, P, ec-refuted(C, T, SB, K)) =
+       '\n 'Refuted: metaPrettyPrint(M, P, mixfix number rat)
+       '\n 'Certificate '`( qid(string(ec-length(T, leastSort(M, T), M), 10))
+       if ec-length(T, leastSort(M, T), M) == 1 then 'transition else 'transitions fi '`, 'it 'reduces 'to 'false '`) ':
+       '\n 'red metaPrettyPrint(M, C, mixfix number rat) '.
+       ec-warnJunk(ec-junk(M, ec-consts(C), leastSort(M, T)))
+       ec-warnOwise(ec-hasOwise(getEqs(M))) .
+  eq ec-refReport(M, P, ec-noRefutation(K)) =
+       '\n 'No 'counterexample 'in qid(string(K, 10)) 'reachable 'states 'for metaPrettyPrint(M, P, mixfix number rat) .
+  eq ec-refReport(M, P, ec-noStateVar) =
+       '\n 'Error: 'the 'property 'has 'no 'variable 'of 'the 'sort 'of 'the 'initial 'state .
+endfm

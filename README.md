@@ -224,6 +224,38 @@ reaches the state; this can be checked with a single reduction. The command does
 anything: the absence of counterexamples only concerns the states explored. The file
 **examples/CCiMPG/NSLPK2/check_eqs.cafe** contains the example above.
 
+Refuting properties
+-------------------
+
+In an OTS every term built with the initial state and the transitions denotes a reachable
+state, so a trace on which a property reduces to false proves that the property does not
+hold. The command
+
+* **:refute[T]{P} .** or **:refute[T]{P} N .**, used inside an open-close environment,
+
+looks, among (at most **N**, by default 1000) states reachable from **T** by breadth-first
+search, for one where the property **P** reduces to false. **P** has a variable of the sort of
+**T** for the state; its other variables take values from the constants of the module and the
+subterms of the state. Transitions and observers are inferred as in **:check-eqs**, so the
+environment should declare a small concrete instance. If it finds a counterexample, it prints
+the certificate: **P** instantiated with the trace, which reduces to false (this reduction is
+checked before printing it). For example, **examples/CiMPG/TAS/refute.cafe** contains
+
+```
+open TAS .
+  ops a b c : -> Pid .
+  eq (a = b) = false . eq (a = c) = false . eq (b = c) = false .
+  var S : Sys .
+  vars I J : Pid .
+  :refute[init]{ (pc(S, I) = cs and pc(S, J) = cs) implies I = J } .
+  :refute[init]{ lock(S) = open } .
+close
+```
+
+The first property has no counterexample; the second one is refuted by
+`red lock(enter(init, a)) = open .`. The search is blind, so it may miss counterexamples that
+need long traces, as attacks on security protocols usually do.
+
 Using the MFE (discontinued)
 ----------------------------
 
@@ -245,3 +277,9 @@ Acknowledgments
 Research partially supported by Japanese projects *Kakenhi* 23220002 and 19H04082,
 MICINN Spanish project *StrongSoft* (TIN2012-39391-C04-04), and
 Comunidad de Madrid project *N-Greens* Software-CM (S2013/ICE-2731).
+The certificate shows that the property fails in some model of the specification extended with
+the declarations of the `open`. `:refute` warns when this may not be a model of the initial
+(`mod!`) semantics: when the certificate uses constants that are neither constructors nor defined
+by equations in sorts with constructors, and when the module has `owise` equations (they hold
+only when the constants differ from the terms matched by the other equations). See
+`examples/CiMPG/TAS/refute_warnings.cafe`.

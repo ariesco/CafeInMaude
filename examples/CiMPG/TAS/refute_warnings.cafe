@@ -1,0 +1,28 @@
+-- :refute warns when its certificate relies on junk constants (sorts with constructors)
+-- or on owise equations: the counterexample may not hold in the initial semantics.
+
+mod! NT {
+  [Nt]
+  op z : -> Nt {constr}
+  op s : Nt -> Nt {constr}
+}
+mod* COUNTER {
+  pr(NT)
+  *[Sys]*
+  op init : -> Sys {constr}
+  op set : Sys Nt -> Sys {constr}
+  op val : Sys -> Nt
+  op big : Nt -> Bool
+  var S : Sys . vars N M : Nt .
+  eq val(init) = z .
+  eq val(set(S, N)) = N .
+  eq big(z) = false .
+  eq big(N) = true {owise} .
+}
+open COUNTER .
+  op n : -> Nt .
+  eq (n = z) = false .
+  var S : Sys .
+  :refute[init]{ val(S) = z } .
+  :refute[init]{ big(val(S)) = false } .
+close

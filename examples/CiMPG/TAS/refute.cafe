@@ -1,0 +1,16 @@
+-- :refute looks for a state reachable from init (and values for the other variables)
+-- where a property reduces to false. Its certificate is the property instantiated with
+-- the trace, a term built with the transitions: a single reduction, checkable in CafeOBJ.
+
+load ../examples/CiMPG/TAS/tas.cafe .
+
+open TAS .
+  ops a b c : -> Pid .
+  eq (a = b) = false . eq (a = c) = false . eq (b = c) = false .
+  var S : Sys .
+  vars I J : Pid .
+  -- mutual exclusion: no counterexample
+  :refute[init]{ (pc(S, I) = cs and pc(S, J) = cs) implies I = J } .
+  -- false: the lock is closed once a process enters
+  :refute[init]{ lock(S) = open } .
+close
