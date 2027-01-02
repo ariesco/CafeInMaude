@@ -1872,11 +1872,10 @@ fmod OPEN-CLOSE-PARSER is
                                               MACS', S, s(INDENT), 1, NL, BD) /\
       QIL'' := indent(INDENT)
                if B
-               then '-- qid(S) ' '- ' metaPrettyPrint(sigOnly(M), T, po) ' '- 'Success '\n
+               then '-- qid(S) ' '- ' metaPrettyPrint(sigOnly(M), T, po) ' '- 'Success '\n QIL QIL'
                else QILR '-- qid(S) '`, 'Try qid(string(N', 10)) '- '
                     metaPrettyPrint(sigOnly(M), T, po) ' '- 'Failure '\n
-               fi
-               QIL QIL' [print "Case splitting true-false 1 applied " Eq " - " B] .
+               fi [print "Case splitting true-false 1 applied " Eq " - " B] .
   ceq $tryCaseSplitting([M, T, s(N)], MACS, QILR, ([T', term] TPS), TPS', S, INDENT, N', NL, BD) =
              if B
              then [QIL'', MACS'', true]
@@ -1895,11 +1894,10 @@ fmod OPEN-CLOSE-PARSER is
       EqS := getEqs(M) /\
       QIL'' := indent(INDENT)
                if B
-               then '-- qid(S) ' '- ' metaPrettyPrint(sigOnly(M), T, po) ' '- 'Success '\n
+               then '-- qid(S) ' '- ' metaPrettyPrint(sigOnly(M), T, po) ' '- 'Success '\n QIL QIL'
                else QILR '-- qid(S) '`, 'Try qid(string(N', 10)) '- '
                     metaPrettyPrint(sigOnly(M), T, po) ' '- 'Failure '\n
-               fi
-               QIL QIL' [print "Case splitting term applied " T' " - " B " " TPS " - " TPS'] .
+               fi [print "Case splitting term applied " T' " - " B " " TPS " - " TPS'] .
   ***********
   ceq $tryCaseSplitting([M, T, s(N)], MACS, QILR, mtTPS, ([T', ctf] TPS), S, INDENT, N', NL, BD) =
              if B
@@ -1917,11 +1915,10 @@ fmod OPEN-CLOSE-PARSER is
       EqS := getEqs(M') /\
       QIL'' := indent(INDENT)
                if B
-               then '-- qid(S) ' '- ' metaPrettyPrint(sigOnly(M), T, po) ' '- 'Success '\n
+               then '-- qid(S) ' '- ' metaPrettyPrint(sigOnly(M), T, po) ' '- 'Success '\n QIL QIL'
                else QILR '-- qid(S) '`, 'Try qid(string(N', 10)) '- '
                     metaPrettyPrint(sigOnly(M), T, po) ' '- 'Failure '\n
-               fi
-               QIL QIL' [print "Case splitting true-false 2 applied " Eq " - " B " - " TPS] .
+               fi [print "Case splitting true-false 2 applied " Eq " - " B " - " TPS] .
   ceq $tryCaseSplitting([M, T, s(N)], MACS, QILR, mtTPS, ([T', term] TPS), S, INDENT, N', NL, BD) =
              if B
              then [QIL'', MACS'', true]
@@ -1940,11 +1937,10 @@ fmod OPEN-CLOSE-PARSER is
       EqS := getEqs(M) /\
       QIL'' := indent(INDENT)
                if B
-               then '-- qid(S) ' '- ' metaPrettyPrint(sigOnly(M), T, po) ' '- 'Success '\n
+               then '-- qid(S) ' '- ' metaPrettyPrint(sigOnly(M), T, po) ' '- 'Success '\n QIL QIL'
                else QILR '-- qid(S) '`, 'Try qid(string(N', 10)) '- '
                     metaPrettyPrint(sigOnly(M), T, po) ' '- 'Failure '\n
-               fi
-               QIL QIL' [print "Case splitting term applied " T' " - " B] .
+               fi [print "Case splitting term applied " T' " - " B] .
   ****************** CEVS *************
   ceq $tryCaseSplitting([M, T, s(N)], MACS, QILR, ([T', cevs] TPS), TPS', S, INDENT, N', NL, BD) =
              if B
@@ -1963,11 +1959,10 @@ fmod OPEN-CLOSE-PARSER is
       EqS := getEqs(M) /\
       QIL'' := indent(INDENT)
                if B
-               then '-- qid(S) ' '- ' metaPrettyPrint(sigOnly(M), T, po) ' '- 'Success '\n
+               then '-- qid(S) ' '- ' metaPrettyPrint(sigOnly(M), T, po) ' '- 'Success '\n QIL QIL'
                else QILR '-- qid(S) '`, 'Try qid(string(N', 10)) '- '
                     metaPrettyPrint(sigOnly(M), T, po) ' '- 'Failure '\n
-               fi
-               QIL QIL' [print "Case splitting cevs term applied " T' " - " B " - " TL'] .
+               fi [print "Case splitting cevs term applied " T' " - " B " - " TL'] .
   ceq $tryCaseSplitting([M, T, s(N)], MACS, QILR, mtTPS, ([T', cevs] TPS'), S, INDENT, N', NL, BD) =
              if B
              then [QIL'', MACS'', true]
@@ -1983,11 +1978,10 @@ fmod OPEN-CLOSE-PARSER is
       [QIL', MACS'', B] := tryCaseSplitting*(ITL, MACS', S, s(INDENT), 1, NL, BD) /\
       QIL'' := indent(INDENT)
                if B
-               then '-- qid(S) ' '- ' metaPrettyPrint(sigOnly(M), T, po) ' '- 'Success '\n
+               then '-- qid(S) ' '- ' metaPrettyPrint(sigOnly(M), T, po) ' '- 'Success '\n QIL QIL'
                else QILR '-- qid(S) '`, 'Try qid(string(N', 10)) '- '
                     metaPrettyPrint(sigOnly(M), T, po) ' '- 'Failure '\n
-               fi
-               QIL QIL' [print "Case splitting cevs term applied " T' " - " B] .
+               fi [print "Case splitting cevs term applied " T' " - " B] .
   *** CESV
   ceq $tryCaseSplitting([M, T, s(N)], MACS, QILR, ([T', cesv] TPS), TPS', S, INDENT, N', NL, BD) =
              if B
@@ -2006,11 +2000,10 @@ fmod OPEN-CLOSE-PARSER is
       EqS := getEqs(M) /\
       QIL'' := indent(INDENT)
                if B
-               then '-- qid(S) ' '- ' metaPrettyPrint(sigOnly(M), T, po) ' '- 'Success '\n
+               then '-- qid(S) ' '- ' metaPrettyPrint(sigOnly(M), T, po) ' '- 'Success '\n QIL QIL'
                else QILR '-- qid(S) '`, 'Try qid(string(N', 10)) '- '
                     metaPrettyPrint(sigOnly(M), T, po) ' '- 'Failure '\n
-               fi
-               QIL QIL' [print "Case splitting cevs term applied " T' " - " B " - " TL'] .
+               fi [print "Case splitting cevs term applied " T' " - " B " - " TL'] .
   ceq $tryCaseSplitting([M, T, s(N)], MACS, QILR, mtTPS, ([T', cesv] TPS'), S, INDENT, N', NL, BD) =
              if B
              then [QIL'', MACS'', true]
@@ -2026,11 +2019,10 @@ fmod OPEN-CLOSE-PARSER is
       [QIL', MACS'', B] := tryCaseSplitting*(ITL, MACS', S, s(INDENT), 1, NL, BD) /\
       QIL'' := indent(INDENT)
                if B
-               then '-- qid(S) ' '- ' metaPrettyPrint(sigOnly(M), T, po) ' '- 'Success '\n
+               then '-- qid(S) ' '- ' metaPrettyPrint(sigOnly(M), T, po) ' '- 'Success '\n QIL QIL'
                else QILR '-- qid(S) '`, 'Try qid(string(N', 10)) '- '
                     metaPrettyPrint(sigOnly(M), T, po) ' '- 'Failure '\n
-               fi
-               QIL QIL' [print "Case splitting cevs term applied " T' " - " B] .
+               fi [print "Case splitting cevs term applied " T' " - " B] .
 
   ***(
    Heuristic for prioritizing case splittings by empty - value sequence.
@@ -2057,9 +2049,13 @@ fmod OPEN-CLOSE-PARSER is
    Function that traverses the ITL to check whether it can be discharged.
   )
   op tryCaseSplitting* : ITL Macros String Nat Nat NatList Bounds -> IR .
-  ceq tryCaseSplitting*(IT ITL, MACS, S, INDENT, N, NL, BD) = [QIL QIL', MACS'', B and B']
-   if [QIL, MACS', B] := tryCaseSplitting(IT, MACS, nil, S + "-" + string(N, 10), INDENT, NL N, BD) /\
-      [QIL', MACS'', B'] := tryCaseSplitting*(ITL, MACS', S, INDENT, s(N), NL, BD) .
+  *** the remaining cases are tried only when this one succeeds: the split fails anyway
+  ceq tryCaseSplitting*(IT ITL, MACS, S, INDENT, N, NL, BD) =
+        if B then $tryCaseSplitting*(QIL, tryCaseSplitting*(ITL, MACS', S, INDENT, s(N), NL, BD))
+        else [QIL, MACS', false] fi
+   if [QIL, MACS', B] := tryCaseSplitting(IT, MACS, nil, S + "-" + string(N, 10), INDENT, NL N, BD) .
+  op $tryCaseSplitting* : QidList IR -> IR .
+  eq $tryCaseSplitting*(QIL, [QIL', MACS, B]) = [QIL QIL', MACS, B] .
   eq tryCaseSplitting*(nilITL, MACS, S, INDENT, N, NL, BD) = [nil, MACS, true] .
 
   ***(
